@@ -1,17 +1,17 @@
 ---
 title: "Notifications in Agent Orchestrator"
 sidebarTitle: "Notifications"
-description: "Understand how Agent Orchestrator's notification center works, what events trigger alerts, and how to mark notifications as read."
+description: "Understand how Agent Orchestrator's notification center works, what events trigger alerts, and how to configure and mark notifications as read."
 ---
 
-Agent Orchestrator keeps you informed about the things that matter — failing CI, review feedback, merge conflicts, and sessions that need your attention — without requiring you to watch terminal output or refresh GitHub. Notifications arrive in real time through a persistent event stream and surface in two places: the in-app notification center and brief toast popups while the app is in the foreground.
+Agent Orchestrator keeps you informed about the things that matter — failing CI, review feedback, merge conflicts, and sessions that need your attention — without requiring you to watch terminal output or refresh GitHub. Notifications arrive in real time and surface in two places: the in-app notification center and brief toast popups while the app is in the foreground.
 
 ## How notifications work
 
-Notifications are driven by Agent Orchestrator's SCM observer, which watches your registered projects' GitHub pull requests. The observer polls each PR at regular intervals using ETag guards to minimize API usage, compares the new state against what it already knows, and persists any meaningful change as a durable fact in the local SQLite database. That fact is then broadcast over the SSE event stream to every connected frontend client — including the notification center.
+Agent Orchestrator monitors your registered projects' GitHub pull requests and tracks meaningful state changes: new CI results, review comments, merge conflicts, and more. When something noteworthy happens, a notification is created and delivered to the notification center. Notifications persist until you dismiss them, so you never miss an important event even if you were away when it arrived.
 
 <Note>
-  Notifications require a valid `GITHUB_TOKEN` to be set in the daemon's environment. Without it, the SCM observer cannot authenticate with the GitHub API and no PR-related notifications will fire. See your platform's environment configuration to set this variable before starting the daemon.
+  Notifications require a valid `GITHUB_TOKEN` to be set in the daemon's environment. Without it, Agent Orchestrator cannot authenticate with the GitHub API and no PR-related notifications will fire. See your platform's environment configuration to set this variable before starting the daemon.
 </Note>
 
 ## Notification types
@@ -59,4 +59,4 @@ While the Agent Orchestrator app is open and in the foreground, new notification
 
 ## Live updates
 
-The notification center stays current through the same `GET /api/v1/events` SSE connection that powers the session board. When you first open the notification panel, Agent Orchestrator fetches your existing unread notifications over REST to catch up on anything that arrived before the current SSE connection was established. After that, live events update the panel in real time without any polling on the frontend.
+The notification center stays current automatically. When you first open the notification panel, Agent Orchestrator fetches your existing unread notifications to catch you up on anything that arrived before you opened the app. After that, live events update the panel in real time as they happen — no manual refresh needed.

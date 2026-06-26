@@ -27,7 +27,7 @@ AO addresses each of these directly:
 |---|---|
 | Context pollution | Each session runs in its own isolated **git worktree** |
 | Manual feedback loops | **Automatic feedback routing** from CI, review comments, and merge conflicts |
-| Lost sessions | **Session restore** and crash recovery backed by SQLite durable storage |
+| Lost sessions | **Session restore** and crash recovery with durable local storage |
 | Opaque progress | **Kanban board** with live status: Working, Needs You, In Review, Ready to Merge |
 
 ## Core workflow
@@ -43,7 +43,7 @@ The typical AO workflow has four stages:
 **4. Let AO route feedback.** When CI fails, a reviewer posts a comment, or a merge conflict appears, AO detects the event through its GitHub integration and sends a structured nudge back to the owning agent — no manual copy-pasting required.
 
 <Note>
-AO's daemon binds only to `127.0.0.1` and requires no authentication, TLS, or CORS configuration. All traffic stays on your local machine.
+AO's daemon only accepts connections from your local machine. All traffic stays on your device — nothing is exposed to the network.
 </Note>
 
 ## Platform support

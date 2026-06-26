@@ -16,7 +16,7 @@ description: "Run ao doctor to get an instant health report covering daemon stat
 
 | Check | What it inspects |
 |---|---|
-| **Daemon running** | Whether the daemon process is alive, the port it is bound to, and whether `/healthz` and `/readyz` respond |
+| **Daemon running** | Whether the daemon process is alive and responding on the configured port |
 | **GitHub token** | Whether `GITHUB_TOKEN` is set and whether the GitHub API accepts it with sufficient scopes |
 | **Agent CLIs** | Whether each configured agent adapter's CLI binary is found in `PATH` |
 | **Data directory** | Whether `AO_DATA_DIR` exists and is readable/writable |

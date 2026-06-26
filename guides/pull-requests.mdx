@@ -8,7 +8,7 @@ The **Pull Requests** page gives you a unified view of every open pull request c
 
 ## How sessions open pull requests
 
-When a worker session finishes its task, it commits its changes, pushes the branch, and opens a pull request on GitHub. Agent Orchestrator's SCM observer immediately picks up the new PR and links it to the originating session. From that point on, any CI results, review comments, or merge conflicts that land on the PR are automatically routed back to the agent that owns the session.
+When a worker session finishes its task, it commits its changes, pushes the branch, and opens a pull request on GitHub. Agent Orchestrator automatically detects the new PR and links it to the originating session. From that point on, any CI results, review comments, or merge conflicts that land on the PR are automatically routed back to the agent that owns the session.
 
 The session card on the board transitions to **In Review** once the PR is open, and to **Ready to Merge** once all required checks pass and the required number of approvals is met.
 
@@ -47,7 +47,7 @@ Open the Pull Requests page from the left sidebar. Each row in the table represe
 
 When a PR has unresolved review comments, an **Address Comments** action appears on the PR row. Clicking it sends all open comments to the owning session's agent, which then resumes work to address the feedback. The session card moves back to **Working** on the board.
 
-You can also resolve comments manually from GitHub; the SCM observer will detect the resolved state and update the PR row within its next polling cycle.
+You can also resolve comments manually from GitHub; Agent Orchestrator will detect the resolved state and update the PR row automatically.
 
 ## Manually link a PR to a session
 
@@ -63,12 +63,12 @@ For example, to link PR #42 to session `ses_abc123`:
 ao session claim-pr ses_abc123 42
 ```
 
-Once claimed, the PR appears in the Pull Requests page under that session and the full SCM observation loop — CI routing, review comment routing, and merge-conflict detection — kicks in for that PR.
+Once claimed, the PR appears in the Pull Requests page under that session and the full observation loop — CI routing, review comment routing, and merge-conflict detection — kicks in for that PR.
 
 <Tip>
   Use `ao session ls` to find the session ID you need, and check the PR number on GitHub or with `gh pr list` if you have the GitHub CLI installed.
 </Tip>
 
 <Note>
-  `ao pr merge` and `ao pr resolve-comments` CLI commands are not yet available. Merge and resolve-comment actions are currently driven through the desktop UI only.
+  CLI commands for merging PRs and resolving review comments (`ao pr` / `ao review`) are not yet available. These actions are currently driven through the desktop UI only.
 </Note>

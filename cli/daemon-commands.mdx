@@ -4,11 +4,11 @@ sidebarTitle: "Daemon Commands"
 description: "Control the Agent Orchestrator daemon from your terminal. Start, stop, and inspect daemon health with ao start, ao stop, ao status, and ao doctor."
 ---
 
-The daemon is the long-running Go process that owns all Agent Orchestrator state. Every `ao` command ultimately calls a daemon HTTP route, so the daemon must be running before you issue any project or session commands. The desktop app starts the daemon automatically on launch; use the commands below when you need direct control from the terminal.
+The daemon is the long-running background process that owns all Agent Orchestrator state. Every `ao` command communicates with the daemon over HTTP on localhost, so the daemon must be running before you issue any project or session commands. The desktop app starts the daemon automatically on launch; use the commands below when you need direct control from the terminal.
 
 <Accordion title="ao start">
 
-Start the Agent Orchestrator daemon in the background. The CLI launches the daemon process and waits for the `/readyz` endpoint to respond before returning, so by the time `ao start` exits, the daemon is ready to accept requests.
+Start the Agent Orchestrator daemon in the background. The CLI launches the daemon process and waits for it to become ready before returning, so by the time `ao start` exits, the daemon is ready to accept requests.
 
 **Syntax**
 
@@ -32,7 +32,7 @@ ao start
 
 <Accordion title="ao stop">
 
-Gracefully stop the running daemon. The CLI sends `POST /shutdown` over the loopback interface after verifying daemon identity using the run file.
+Gracefully stop the running daemon. Any in-progress agent sessions are left in a terminated state; their worktrees remain on disk and can be restored later with `ao session restore`.
 
 **Syntax**
 
@@ -42,7 +42,6 @@ ao stop
 
 **Notes**
 
-- In-progress agent sessions are left in a terminated state; their worktrees remain on disk and can be restored later with `ao session restore`.
 - If the daemon is already stopped, the command exits cleanly.
 
 **Example**
@@ -56,7 +55,7 @@ ao stop
 
 <Accordion title="ao status">
 
-Report the current state of the daemon. The CLI reads `~/.ao/running.json`, checks process liveness, and probes `/healthz` and `/readyz`.
+Report the current state of the daemon. The CLI checks the run file, process liveness, and the daemon's health and readiness endpoints.
 
 **Syntax**
 

@@ -21,7 +21,7 @@ To register a project, open Agent Orchestrator, navigate to the sidebar, and cli
 A Session is a running (or previously terminated) agent instance. Every session belongs to exactly one project. When AO spawns a session, it:
 
 1. Creates a dedicated **git worktree** — an isolated working directory pointing at a new branch — so the agent can make commits without touching your main working tree.
-2. Launches a **runtime** (tmux on macOS/Linux, conpty on Windows) to host the agent process.
+2. Launches a **runtime** to host the agent process.
 3. Starts your chosen **agent** (Claude Code, Aider, Cursor, and 20+ others) inside that runtime.
 
 Because each session lives in its own worktree with its own branch, multiple sessions can modify the same repository simultaneously without conflicting with each other or with your own working copy.

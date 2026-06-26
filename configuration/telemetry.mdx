@@ -33,13 +33,13 @@ Typical events include session spawned and terminated, daemon start and stop, ag
 
 ## Local Storage — the Default
 
-By default, every telemetry event is written to a local SQLite database:
+By default, every telemetry event is written to a local database file:
 
 ```
 ~/.ao/data/telemetry.db
 ```
 
-The database lives alongside the rest of Agent Orchestrator's state inside `AO_DATA_DIR`. No network requests are made, and no data leaves your machine unless you opt in to remote telemetry.
+The file lives alongside the rest of Agent Orchestrator's state inside `AO_DATA_DIR`. No network requests are made, and no data leaves your machine unless you opt in to remote telemetry.
 
 ## Disabling Telemetry Completely
 
@@ -99,6 +99,6 @@ export POSTHOG_HOST=https://posthog.your-company.com
 | `AO_TELEMETRY_LEVEL` | `info` | Minimum event level to capture (`debug`, `info`, `warn`, `error`, `none`) |
 | `POSTHOG_API_KEY` | unset | PostHog API key — enables remote telemetry when set |
 | `POSTHOG_HOST` | `https://app.posthog.com` | PostHog host endpoint (override for self-hosted) |
-| `AO_DATA_DIR` | `~/.ao/data` | Directory containing the local `telemetry.db` SQLite file |
+| `AO_DATA_DIR` | `~/.ao/data` | Directory containing the local `telemetry.db` file |
 
 For questions or concerns about telemetry, open an issue on [GitHub](https://github.com/AgentWrapper/agent-orchestrator/issues) or join the [Discord community](https://discord.com/invite/UZv7JjxbwG).

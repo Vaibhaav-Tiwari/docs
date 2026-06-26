@@ -94,16 +94,15 @@ If something is not working as expected, start by running `ao doctor`. It checks
      ```bash
      ao session claim-pr <session-id> <pr-ref>
      ```
-  3. **Check `AO_TELEMETRY_LEVEL`** — setting this to `none` disables all event capture; if you need to debug routing, temporarily set it to `debug`:
+  3. **Wait for the next poll cycle** — AO polls PRs every 30 seconds. A CI status that just changed may not have been picked up yet.
+  4. **Restart the daemon** to clear any transient state and reload credentials:
      ```bash
-     export AO_TELEMETRY_LEVEL=debug
      ao stop && ao start
      ```
-  4. **Wait for the next poll cycle** — AO polls PRs every 30 seconds. A CI status that just changed may not have been picked up yet.
 </Accordion>
 
 <Accordion title="Can't find a session after restarting the daemon">
-  Agent Orchestrator reconciles session state on startup by re-reading its SQLite database. Sessions that were running before a restart are restored to their last known state.
+  Agent Orchestrator reconciles session state on startup by re-reading its persistent data store. Sessions that were running before a restart are restored to their last known state.
 
   To list all sessions after a restart:
 

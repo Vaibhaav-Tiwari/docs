@@ -1,7 +1,7 @@
 ---
-title: "Supported Agents in Agent Orchestrator"
+title: "Supported Agents in Agent Orchestrator — Full List"
 sidebarTitle: "Supported Agents"
-description: "Agent Orchestrator supports 23+ CLI coding agents. Learn which agents are available, what credentials they need, and how to install them."
+description: "Agent Orchestrator supports 23 CLI coding agents. Learn which agents are available, what credentials they need, and how to install them."
 ---
 
 Agent Orchestrator works with any CLI-based coding agent by wrapping it in a lightweight adapter. When you spawn a session, AO launches the agent's native CLI, delivers your prompt, and wires up hooks to track its activity — all without changing how the agent itself behaves. This page lists every supported agent and the setup each one requires.
@@ -27,7 +27,7 @@ The agents below are the most commonly used with Agent Orchestrator. Each entry 
     Supports hooks, session restore, model overrides, and system prompts.
   </Card>
 
-  <Card title="Codex CLI" icon="terminal">
+  <Card title="Codex" icon="terminal">
     **Adapter ID:** `codex`  
     **Provider:** OpenAI  
     **Required env var:** `OPENAI_API_KEY`  
@@ -91,7 +91,7 @@ The agents below are the most commonly used with Agent Orchestrator. Each entry 
     Then install the Copilot extension as directed by GitHub.
   </Card>
 
-  <Card title="Grok" icon="terminal">
+  <Card title="Grok Build" icon="terminal">
     **Adapter ID:** `grok`  
     **Provider:** xAI  
     **Required env var:** `XAI_API_KEY`  
@@ -108,30 +108,30 @@ Every adapter AO ships with is listed below.
 |---|---|---|
 | `agy` | Agy | Agy |
 | `aider` | Aider | Model-agnostic |
-| `amp` | Amp Code | Amp |
+| `amp` | Amp | Amp |
 | `auggie` | Auggie | Augment |
 | `autohand` | Autohand | Autohand |
 | `claude-code` | Claude Code | Anthropic |
 | `cline` | Cline | Cline |
-| `codex` | Codex CLI | OpenAI |
+| `codex` | Codex | OpenAI |
 | `continue` | Continue | Continue |
 | `copilot` | GitHub Copilot | GitHub |
 | `crush` | Crush | Reverb |
 | `cursor` | Cursor | Cursor |
 | `devin` | Devin | Cognition |
-| `droid` | Factory Droid | Factory |
+| `droid` | Droid | Factory |
 | `goose` | Goose | Block |
-| `grok` | Grok | xAI |
+| `grok` | Grok Build | xAI |
 | `kilocode` | Kilo Code | Kilo |
-| `kimi` | Kimi Code | Moonshot AI |
+| `kimi` | Kimi | Moonshot AI |
 | `kiro` | Kiro | Kiro |
-| `opencode` | OpenCode | OpenCode |
+| `opencode` | opencode | OpenCode |
 | `pi` | Pi | Pi |
 | `qwen` | Qwen Code | Alibaba |
-| `vibe` | Vibe | Vibe |
+| `vibe` | Mistral Vibe | Mistral AI |
 
 <Tip>
-  If you have a favourite CLI agent that is not yet listed, AO's adapter contract is designed to be extensible. Check the [agent adapter contract](https://github.com/AgentWrapper/agent-orchestrator/blob/main/docs/agent/README.md) in the source repository for guidance on writing a new adapter.
+  If you have a favourite CLI agent that is not yet listed, check the [Agent Orchestrator repository](https://github.com/AgentWrapper/agent-orchestrator) for the latest list of adapters and guidance on contributing a new one.
 </Tip>
 
 ## Environment Variable Reference
@@ -141,13 +141,13 @@ AO reads your **login shell environment** on macOS and Linux to locate agent CLI
 | Agent | Environment Variable |
 |---|---|
 | Claude Code | `ANTHROPIC_API_KEY` |
-| Codex CLI | `OPENAI_API_KEY` |
+| Codex | `OPENAI_API_KEY` |
 | Aider (OpenAI) | `OPENAI_API_KEY` |
 | Aider (Anthropic) | `ANTHROPIC_API_KEY` |
 | Amp | `AMP_API_KEY` |
-| Grok | `XAI_API_KEY` |
+| Grok Build | `XAI_API_KEY` |
 | Qwen Code | `DASHSCOPE_API_KEY` |
-| Kimi Code | `MOONSHOT_API_KEY` |
+| Kimi | `MOONSHOT_API_KEY` |
 | GitHub Copilot | `gh` CLI (authenticated) |
 | Goose | Provider-dependent |
 

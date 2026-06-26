@@ -12,7 +12,7 @@ One of Agent Orchestrator's most powerful capabilities is **automatic feedback r
 
 ## How It Works
 
-Agent Orchestrator runs a **SCM Observer** loop that polls your active GitHub pull requests every **30 seconds**. The observer fetches the latest PR state, CI check results, and review threads using GitHub's API with ETag caching for efficiency. When it detects a meaningful change — a failing check, a new review comment, or a merge conflict — it routes that information to the session that owns the PR as a new prompt. The agent picks up the prompt and begins addressing the issue.
+Agent Orchestrator runs a background polling loop that checks your active GitHub pull requests every **30 seconds**. On each cycle, it fetches the latest PR state, CI check results, and review threads from GitHub's API, using efficient caching to avoid unnecessary data transfer. When it detects a meaningful change — a failing check, a new review comment, or a merge conflict — it routes that information to the session that owns the PR as a new prompt. The agent picks up the prompt and begins addressing the issue.
 
 This loop runs continuously in the background for every project with an active session and a configured GitHub token. You do not need to trigger it manually.
 
@@ -36,14 +36,14 @@ When a pull request develops a merge conflict (for example, because `main` advan
   <Step title="PR is opened">
     A Worker session finishes its task, pushes its branch, and opens a pull request on GitHub. AO immediately begins observing this PR.
   </Step>
-  <Step title="SCM Observer polls GitHub">
-    Every 30 seconds, AO's SCM Observer fetches the latest state of every active PR — CI check results, review threads, and mergeability — using ETag-guarded API requests to avoid unnecessary data transfer.
+  <Step title="AO polls GitHub">
+    Every 30 seconds, AO fetches the latest state of every active PR — CI check results, review threads, and mergeability — using efficient API requests that only transfer data when something has actually changed.
   </Step>
   <Step title="Change is detected">
-    The observer compares the fetched data against the last known facts stored in AO's local database. If anything has changed — a check failed, a review was submitted, a conflict appeared — AO records the new facts and triggers the feedback routing pipeline.
+    AO compares the latest data against what it last recorded. If anything has changed — a check failed, a review was submitted, a conflict appeared — it records the new state and prepares the appropriate feedback.
   </Step>
   <Step title="Feedback is routed to the agent">
-    AO's Lifecycle Manager identifies the session that owns the PR and sends the feedback as a new prompt (a "nudge") directly to the agent via its runtime. The session status updates to reflect the new situation (e.g., `ci_failed`, `changes_requested`).
+    AO identifies the session that owns the PR and sends the feedback as a new prompt directly to the agent. The session status updates to reflect the new situation (e.g., `ci_failed`, `changes_requested`).
   </Step>
   <Step title="Agent self-corrects">
     The agent receives the prompt, analyzes the failure or feedback, makes the necessary code changes, and pushes an updated commit to the PR branch. The cycle restarts — AO polls again, and if the issue is resolved, the status advances accordingly.
@@ -62,7 +62,7 @@ Feedback routing is designed to be non-destructive and transparent:
 - AO **never modifies your main branch** — all agent work happens on isolated feature branches.
 
 <Tip>
-  You can watch the feedback loop in action by opening a session's terminal pane in the dashboard. When AO routes a nudge, you will see the agent receive the prompt and begin responding in real time.
+  You can watch the feedback loop in action by opening a session's terminal pane in the dashboard. When AO routes feedback to an agent, you will see the agent receive the prompt and begin responding in real time.
 </Tip>
 
 <CardGroup cols={2}>

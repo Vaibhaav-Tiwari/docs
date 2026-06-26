@@ -323,3 +323,58 @@ ao send sess_09az "Please also add unit tests for the new middleware"
 ```
 
 </Accordion>
+
+<Accordion title="ao preview">
+
+Open or manage a browser preview for a session's running development server. `ao preview` is designed to run **inside** an agent session — it reads the `AO_SESSION_ID` environment variable set by the daemon to identify the current session.
+
+**Syntax**
+
+```bash
+ao preview [url]
+```
+
+**Arguments**
+
+<ParamField path="url" type="string">
+  The URL to open in the preview. Accepts `http://`, `https://`, and `file://` schemes. If omitted, Agent Orchestrator auto-detects an `index.html` in the session's workspace root.
+</ParamField>
+
+**How it works**
+
+- With no argument, the daemon scans the session's worktree for an `index.html` and opens it.
+- With a URL argument, the daemon opens that exact URL in the preview panel.
+- The preview is tied to the session identified by `AO_SESSION_ID`, which the daemon injects automatically when it launches an agent.
+
+**Example — auto-detect**
+
+```bash
+# Run inside an agent session (AO_SESSION_ID is set automatically)
+ao preview
+# preview opened: file:///home/user/.ao/data/worktrees/feat-jwt-auth/index.html
+```
+
+**Example — explicit URL**
+
+```bash
+ao preview http://localhost:5173
+# preview opened: http://localhost:5173
+```
+
+<Note>
+`ao preview` is primarily called by agents and build scripts running inside a session, not manually from your main terminal. The `AO_SESSION_ID` environment variable must be set; the daemon sets this automatically when it launches an agent.
+</Note>
+
+</Accordion>
+
+<Accordion title="ao hooks (internal)">
+
+`ao hooks` is an internal command called automatically by agent hook scripts when an agent event occurs (for example, when an agent finishes a task or requests input). It is not intended for direct use.
+
+<Warning>
+Do not call `ao hooks` directly. It is invoked by the agent hooks system and requires a valid session context set by the daemon.
+</Warning>
+
+If you are building a custom agent adapter and need to understand the hooks system, see the [agent hooks documentation](/agents/hooks).
+
+</Accordion>

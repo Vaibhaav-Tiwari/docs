@@ -23,7 +23,7 @@ These variables control the fundamental runtime behavior of the daemon and are t
 </ParamField>
 
 <ParamField path="AO_DATA_DIR" type="string" default="~/.ao/data">
-  The directory where Agent Orchestrator stores its SQLite database, telemetry data, and other persistent state. The daemon creates this directory if it does not exist. Set this to a different path if you want to keep data on a separate volume or share a data directory across environments.
+  The directory where Agent Orchestrator stores its persistent state, including telemetry data. The daemon creates this directory if it does not exist. Set this to a different path if you want to keep data on a separate volume or share a data directory across environments.
 
   ```bash
   export AO_DATA_DIR="/mnt/fast-ssd/ao/data"
@@ -92,5 +92,13 @@ These variables give you fine-grained control over daemon timeouts, internal fil
 
   ```bash
   export POSTHOG_API_KEY=phc_yourKeyHere
+  ```
+</ParamField>
+
+<ParamField path="POSTHOG_HOST" type="string" default="https://app.posthog.com">
+  The PostHog host endpoint. Override this if you are running a self-hosted PostHog instance and want telemetry routed there instead of the default cloud endpoint. Only relevant when `POSTHOG_API_KEY` is also set.
+
+  ```bash
+  export POSTHOG_HOST=https://posthog.your-company.com
   ```
 </ParamField>

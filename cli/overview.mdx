@@ -4,7 +4,11 @@ sidebarTitle: "Overview"
 description: "The ao CLI is a thin client for the Agent Orchestrator daemon. Use it to manage projects, spawn sessions, and control the daemon from your terminal."
 ---
 
-The `ao` CLI is the command-line interface for Agent Orchestrator. It communicates with the local daemon over HTTP on `127.0.0.1:3001`, acting as a thin client that delegates every operation to a daemon HTTP route. Because all state lives in the daemon, you can use `ao` from any terminal window — your IDE's integrated terminal, a separate tab, or a CI script — and always get a consistent view of your projects and sessions.
+The `ao` CLI is the command-line interface for Agent Orchestrator. It communicates with the local daemon over HTTP, acting as a thin client that delegates every operation to the daemon. Because all state lives in the daemon, you can use `ao` from any terminal window — your IDE's integrated terminal, a separate tab, or a CI script — and always get a consistent view of your projects and sessions.
+
+<Note>
+The daemon listens on `localhost` only. The `ao` CLI always connects to the local machine; remote access is not supported by design.
+</Note>
 
 ## When to use the CLI vs the App UI
 
@@ -16,7 +20,7 @@ The Agent Orchestrator desktop app and the `ao` CLI share the same daemon, so th
 | Scripting session creation or project setup | `ao` CLI |
 | Quickly checking daemon health in a terminal | `ao doctor` |
 | Sending a follow-up message to a running agent | `ao send` |
-| Exploring session details in a pipeline | `ao session get` + `--json` |
+| Exploring session details in a pipeline | `ao session get` |
 
 ## Installation
 
@@ -28,7 +32,7 @@ If you need a standalone binary without the desktop app, download the latest rel
 
 ## How the CLI discovers the daemon
 
-When you run any `ao` command, the CLI reads `~/.ao/running.json` (the run file) to find the daemon's port and PID, then makes an HTTP request to `127.0.0.1:<port>`. If the run file is missing or the process is not alive, the CLI reports that the daemon is stopped.
+When you run any `ao` command, the CLI reads `~/.ao/running.json` (the run file) to find the daemon's port and PID, then makes an HTTP request to the daemon. If the run file is missing or the process is not alive, the CLI reports that the daemon is stopped.
 
 You can override the defaults with environment variables:
 
@@ -36,7 +40,9 @@ You can override the defaults with environment variables:
 |---|---|---|
 | `AO_PORT` | `3001` | Daemon port |
 | `AO_RUN_FILE` | `~/.ao/running.json` | PID/port handshake file |
+| `AO_DATA_DIR` | `~/.ao/data` | SQLite data directory |
 | `AO_REQUEST_TIMEOUT` | `60s` | Per-request timeout |
+| `AO_SHUTDOWN_TIMEOUT` | `10s` | Graceful shutdown cap |
 
 ## Verify the CLI is working
 
@@ -71,9 +77,10 @@ ao doctor
 Enable tab completion for faster CLI usage. Run the command for your shell and follow the printed instructions:
 
 ```bash
-ao completion bash    # Bash
-ao completion zsh     # Zsh
-ao completion fish    # Fish
+ao completion bash        # Bash
+ao completion zsh         # Zsh
+ao completion fish        # Fish
+ao completion powershell  # PowerShell
 ```
 
 ## Command reference

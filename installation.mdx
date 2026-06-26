@@ -107,7 +107,7 @@ health:  ok
 ready:   ok
 ```
 
-For a deeper diagnostic that checks your config, data directory, database file, Git availability, and platform runtime, run:
+For a deeper diagnostic that checks your config, data directory, Git availability, and platform runtime, run:
 
 ```bash
 ao doctor
@@ -136,12 +136,12 @@ All configuration is environment-driven. The daemon accepts no config file. Set 
 |---|---|---|
 | `AO_PORT` | `3001` | Loopback HTTP port the daemon binds to |
 | `AO_AGENT` | `claude-code` | Default agent adapter for new sessions |
-| `AO_DATA_DIR` | `~/.ao/data` | Directory where SQLite data is stored |
+| `AO_DATA_DIR` | `~/.ao/data` | Directory where AO stores its local data |
 | `AO_RUN_FILE` | `~/.ao/running.json` | PID and port handshake file |
 | `GITHUB_TOKEN` | — | Personal access token for GitHub PR integration |
 
 <Warning>
-  The daemon always binds to `127.0.0.1` only. Do not expose `AO_PORT` through a firewall or reverse proxy — the loopback surface has no authentication by design.
+  The daemon always binds to `127.0.0.1` only. Do not expose `AO_PORT` through a firewall or reverse proxy — the daemon is designed for local use only and has no built-in authentication.
 </Warning>
 
 ## Next steps

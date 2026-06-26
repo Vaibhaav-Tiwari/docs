@@ -1,5 +1,5 @@
 ---
-title: "Agent Hooks in Agent Orchestrator"
+title: "Agent Hooks in Agent Orchestrator — Lifecycle Events"
 sidebarTitle: "Hooks"
 description: "Hooks are lifecycle callbacks that let AO track agent activity in real time. AO installs and manages them automatically — no manual setup required."
 ---
@@ -16,14 +16,15 @@ You never have to configure hooks manually. AO installs the correct hook configu
 
 ## How Hooks Work
 
-When AO spawns a session, it writes a small hook configuration into the agent's workspace directory before launching the CLI. This configuration tells the agent to call `ao hooks <agent> <event> <session-id>` whenever a lifecycle event occurs. The `ao hooks` command reads the event payload from stdin, determines the appropriate activity state, and posts it to the AO daemon over localhost.
+When AO spawns a session, it writes a small hook configuration into the agent's workspace directory before launching the CLI. This configuration tells the agent to call `ao hooks <agent> <event>` whenever a lifecycle event occurs. The `ao hooks` command reads the event payload from stdin, determines the appropriate activity state, and posts it to the AO daemon over localhost.
 
 ```
 Agent event fires
       │
       ▼
-ao hooks <agent> <event> <session-id>
+ao hooks <agent> <event>
       │  (reads JSON payload from stdin)
+      │  (reads AO_SESSION_ID from environment)
       │
       ▼
 POST /api/v1/sessions/{id}/activity
@@ -74,16 +75,15 @@ AO tracks the following lifecycle events. Each event maps to an activity state t
 Hooks call back to AO using the `ao hooks` CLI subcommand. You will see these calls in hook configuration files, but you do not need to run them yourself.
 
 ```bash
-ao hooks <agent-adapter> <event> <session-id>
+ao hooks <agent-adapter> <event>
 ```
 
 | Argument | Description |
 |---|---|
 | `<agent-adapter>` | The adapter ID of the running agent (e.g. `claude-code`, `codex`) |
-| `<event>` | The lifecycle event name (e.g. `SessionStart`, `Stop`) |
-| `<session-id>` | The AO session identifier, injected by AO at spawn time via `AO_SESSION_ID` |
+| `<event>` | The lifecycle event subcommand (e.g. `session-start`, `stop`) |
 
-The command reads a JSON payload from stdin (provided by the agent) and exits `0` regardless of whether delivery to the daemon succeeded.
+The current AO session is identified via the `AO_SESSION_ID` environment variable, which AO injects automatically at spawn time. The command reads a JSON payload from stdin (provided by the agent) and exits `0` regardless of whether delivery to the daemon succeeded.
 
 ### Example: Claude Code hook configuration
 
@@ -92,9 +92,9 @@ AO writes hook entries like the following into `.claude/settings.local.json` whe
 ```json
 {
   "hooks": {
-    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code SessionStart $AO_SESSION_ID" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code UserPromptSubmit $AO_SESSION_ID" }] }],
-    "Stop":             [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code Stop $AO_SESSION_ID" }] }]
+    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code session-start",      "timeout": 30 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code user-prompt-submit", "timeout": 30 }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "ao hooks claude-code stop",               "timeout": 30 }] }]
   }
 }
 ```
@@ -105,8 +105,9 @@ Codex receives hooks as session flags rather than a config file:
 
 ```bash
 codex \
-  -c 'hooks.SessionStart=["ao hooks codex SessionStart"]' \
-  -c 'hooks.Stop=["ao hooks codex Stop"]' \
+  -c 'hooks.SessionStart=[{hooks=[{type="command",command="ao hooks codex session-start",timeout=5}]}]' \
+  -c 'hooks.UserPromptSubmit=[{hooks=[{type="command",command="ao hooks codex user-prompt-submit",timeout=5}]}]' \
+  -c 'hooks.Stop=[{hooks=[{type="command",command="ao hooks codex stop",timeout=5}]}]' \
   --dangerously-bypass-hook-trust \
   --prompt "Your task here"
 ```
@@ -123,7 +124,7 @@ AO manages the full hook lifecycle for you:
 
 <Steps>
   <Step title="Session spawns">
-    Before launching the agent CLI, AO calls the adapter's hook installer. This writes the hook configuration into the workspace directory, merging with any hooks you already have in place. Your existing hooks are preserved.
+    Before launching the agent CLI, AO installs the hook configuration into the workspace directory, merging with any hooks you already have in place. Your existing hooks are preserved.
   </Step>
 
   <Step title="Agent runs">
@@ -137,9 +138,7 @@ AO manages the full hook lifecycle for you:
 
 ---
 
-## Advanced: Hook-to-Daemon Activity Flow
-
-For those who want to understand the internals, this section explains how hook data travels from the agent to the AO dashboard.
+## Hook-to-Daemon Activity Flow
 
 Each `ao hooks` invocation reads the agent's JSON payload from stdin, extracts relevant metadata (session title, summary, native session ID), derives the correct activity state for the event, and posts to the daemon:
 
@@ -154,7 +153,7 @@ Content-Type: application/json
 }
 ```
 
-The daemon writes the updated state and metadata to SQLite. A change-data-capture (CDC) trigger appends the change to the `change_log` table, which the daemon broadcasts via Server-Sent Events (SSE) to connected dashboard clients — producing the live activity indicator you see in the UI.
+The daemon writes the updated state and metadata to SQLite and broadcasts the change via Server-Sent Events (SSE) to connected dashboard clients — producing the live activity indicator you see in the UI.
 
 ### Failure handling
 

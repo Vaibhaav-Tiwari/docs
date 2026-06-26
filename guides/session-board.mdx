@@ -4,7 +4,7 @@ sidebarTitle: "Session Board"
 description: "Understand the Kanban session board, what each column means, how to inspect a session's terminal and review status, and handy keyboard shortcuts."
 ---
 
-The session board is the central view in Agent Orchestrator. It gives you a real-time overview of every session running across a project, organized by status into a four-column Kanban layout. Updates flow in automatically over a live server-sent events (SSE) stream — you never need to refresh.
+The session board is the central view in Agent Orchestrator. It gives you a real-time overview of every session running across a project, organized by status into a four-column Kanban layout. Updates flow in automatically — you never need to refresh.
 
 ## Board columns
 
@@ -46,7 +46,7 @@ Each card on the board displays at a glance:
 
 Click any card to open the **session view**, which splits into two panes:
 
-- **Terminal pane** (left) — a live xterm terminal connected to the agent's runtime session over WebSocket. You can type directly into it to send messages or answer prompts.
+- **Terminal pane** (left) — a live terminal connected to the agent's running session. You can type directly into it to send messages or answer prompts.
 - **Inspector pane** (right) — structured metadata and context for the session.
 
 <Tip>
@@ -76,4 +76,4 @@ The inspector pane has three tabs:
 
 ## Real-time updates
 
-The board stays current through a persistent SSE connection to `GET /api/v1/events`. Every database change — a new CI result, a review comment, a status transition — is broadcast immediately and reflected on the board and in the inspector. If the connection drops (for example during a daemon restart), the frontend automatically reconnects and replays any missed events using the `Last-Event-ID` header.
+The board stays current through a persistent connection to the Agent Orchestrator daemon. Every change — a new CI result, a review comment, a status transition — is reflected on the board and in the inspector automatically. If the connection drops (for example during a daemon restart), the frontend reconnects and catches up on any missed events seamlessly.

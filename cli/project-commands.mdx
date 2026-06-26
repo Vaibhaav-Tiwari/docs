@@ -1,7 +1,7 @@
 ---
 title: "Project Commands — ao CLI Reference"
 sidebarTitle: "Project Commands"
-description: "Register and configure local git repositories as Agent Orchestrator projects. Use ao project add, ls, get, set-config, rm, and ao preview."
+description: "Register and configure local git repositories as Agent Orchestrator projects. Use ao project add, ls, get, set-config, and rm to manage your projects."
 ---
 
 A project is a registered local git repository that Agent Orchestrator tracks. Projects act as the parent context for sessions — each session runs in a worktree branched off the project's repository. You register repos with `ao project add` and update their default settings (agent, model, branch prefix) with `ao project set-config`.
@@ -177,49 +177,6 @@ ao project rm proj_01jx
 
 <Note>
 Any sessions associated with the project are also removed from the daemon's records when you remove the project. The underlying worktrees remain on disk and can be cleaned up manually.
-</Note>
-
-</Accordion>
-
-<Accordion title="ao preview">
-
-Open or manage a browser preview for a session's running development server. `ao preview` is designed to run **inside** an agent session — it reads the `AO_SESSION_ID` environment variable set by the daemon to identify the current session.
-
-**Syntax**
-
-```bash
-ao preview [url]
-```
-
-**Arguments**
-
-<ParamField path="url" type="string">
-  The URL to open in the preview. Accepts `http://`, `https://`, and `file://` schemes. If omitted, Agent Orchestrator auto-detects an `index.html` in the session's workspace root.
-</ParamField>
-
-**How it works**
-
-- With no argument, the daemon scans the session's worktree for an `index.html` and opens it.
-- With a URL argument, the daemon opens that exact URL in the preview panel.
-- The preview is tied to the session identified by `AO_SESSION_ID`, which the daemon injects automatically when it launches an agent.
-
-**Example — auto-detect**
-
-```bash
-# Run inside an agent session (AO_SESSION_ID is set automatically)
-ao preview
-# preview opened: file:///home/user/.ao/data/worktrees/feat-jwt-auth/index.html
-```
-
-**Example — explicit URL**
-
-```bash
-ao preview http://localhost:5173
-# preview opened: http://localhost:5173
-```
-
-<Note>
-`ao preview` is primarily called by agents and build scripts running inside a session, not manually from your main terminal. If you run it outside a session (without `AO_SESSION_ID` set), you can pass `--session <id>` to target a specific session explicitly.
 </Note>
 
 </Accordion>
