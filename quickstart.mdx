@@ -1,47 +1,141 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Quickstart Guide for Agent Orchestrator"
+sidebarTitle: "Quickstart"
+description: "Install Agent Orchestrator, add a project, connect GitHub, and spawn your first parallel AI coding agent session in under ten minutes."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+This guide walks you through everything you need to go from a fresh install to a running agent session. By the end you will have Agent Orchestrator installed, a project registered, your GitHub token configured, and an agent actively working on a task.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Download and install the app">
+    Download the latest release for your platform from the [GitHub releases page](https://github.com/AgentWrapper/agent-orchestrator/releases/latest).
+
+    | Platform | File |
+    |---|---|
+    | **macOS** | `Agent Orchestrator.dmg` |
+    | **Linux** | `Agent Orchestrator.AppImage` |
+    | **Windows** | `Setup.exe` |
+
+    Open the downloaded file and follow the installer prompts. The `ao` CLI is bundled inside the app and added to your `PATH` automatically.
+
+    <Note>
+      On macOS you may need to right-click the `.dmg` and choose **Open** the first time to bypass Gatekeeper. On Linux, mark the AppImage executable before running it: `chmod +x "Agent Orchestrator.AppImage"`.
+    </Note>
+  </Step>
+
+  <Step title="Launch Agent Orchestrator">
+    Open Agent Orchestrator from your Applications folder (macOS), app menu (Linux), or Start menu (Windows). The app starts the Go daemon in the background and waits for it to become ready before showing the UI.
+
+    Verify the daemon is healthy at any time with the `ao` CLI:
 
     ```bash
-    npm install your-package
+    ao status
+    ```
+
+    You should see output similar to:
+
+    ```
+    daemon:  running
+    pid:     12345
+    port:    3001
+    health:  ok
+    ready:   ok
+    ```
+
+    If you see `daemon: stopped`, start it manually:
+
+    ```bash
+    ao start
     ```
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+
+  <Step title="Add your first project">
+    In the AO sidebar, click **Add Project** and select the root directory of a local git repository. AO registers the project and inspects it for worktree support.
+
+    You can also register a project from the CLI:
 
     ```bash
-    your-cli init
+    ao project add --path /path/to/your/repo --name "My Project"
+    ```
+
+    Confirm it was registered:
+
+    ```bash
+    ao project ls
     ```
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Set your GitHub token for PR integration">
+    AO polls GitHub for CI status, review comments, and merge conflicts. Set your personal access token so the SCM observer can authenticate:
 
     ```bash
-    your-cli start
+    export GITHUB_TOKEN=ghp_your_token_here
     ```
+
+    Add this line to your shell profile (`.zshrc`, `.bashrc`, or equivalent) to persist it across sessions.
+
+    <Tip>
+      Your token needs the `repo` scope to read pull request status, CI check results, and review comments. Generate one at [github.com/settings/tokens](https://github.com/settings/tokens).
+    </Tip>
+
+    <Note>
+      GitHub integration is optional. Without a token, AO still manages local sessions and worktrees — it simply cannot poll PR feedback automatically.
+    </Note>
+  </Step>
+
+  <Step title="Spawn your first agent session">
+    Select your project in the sidebar, then click **Spawn Session**. In the dialog:
+
+    1. Choose an **agent adapter** — `claude-code` is the default, but AO supports 23+ adapters.
+    2. Enter a **task prompt** describing what you want the agent to do.
+    3. Click **Spawn**.
+
+    AO creates an isolated git worktree, launches the agent inside it, and opens a live terminal pane streaming the agent's output.
+
+    You can also spawn from the CLI:
+
+    ```bash
+    ao spawn --project <project-id> --agent claude-code --prompt "Add input validation to the login form"
+    ```
+
+    List active sessions at any time:
+
+    ```bash
+    ao session ls
+    ```
+  </Step>
+
+  <Step title="Watch the Kanban board">
+    Switch to the **Sessions Board** view to see all active sessions as Kanban cards. Each card shows the session name, current status, and a summary of the associated pull request if one exists.
+
+    | Status | Meaning |
+    |---|---|
+    | **Working** | The agent is actively coding |
+    | **Needs You** | The agent requires your input or approval |
+    | **In Review** | A PR is open and awaiting reviewer feedback |
+    | **Ready to Merge** | CI passes and all reviews are approved |
+
+    When CI fails or a reviewer comments on the PR, AO automatically routes the feedback back to the owning agent. Watch the terminal pane to see the agent respond and self-correct.
+
+    <Tip>
+      Click any session card to open the full session view, which includes the live terminal, PR summary with CI check links, and the embedded browser preview.
+    </Tip>
   </Step>
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## Next steps
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Supported Agents" icon="robot" href="/agents/supported-agents">
+    Explore all 23+ agent adapters and learn how to configure non-default agents.
+  </Card>
+  <Card title="Session Board" icon="table-columns" href="/guides/session-board">
+    Learn how to use the Kanban board, manage session states, and act on notifications.
+  </Card>
+  <Card title="Managing Projects" icon="folder-open" href="/guides/managing-projects">
+    Add multiple projects, update project config, and manage worktree settings.
+  </Card>
+  <Card title="CLI Reference" icon="terminal" href="/cli/overview">
+    See the full `ao` CLI command reference for daemon control, session scripting, and more.
+  </Card>
+</CardGroup>

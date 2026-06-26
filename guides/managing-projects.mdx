@@ -1,0 +1,102 @@
+---
+title: "Managing Projects in Agent Orchestrator"
+sidebarTitle: "Projects"
+description: "Learn how to register local git repositories as projects, configure per-project settings, and remove projects from Agent Orchestrator."
+---
+
+A **project** in Agent Orchestrator is a local git repository you register with the app. Once registered, Agent Orchestrator tracks all sessions and pull requests that belong to that repo, routes CI feedback to the correct agent, and applies your preferred defaults whenever you spawn a new session. You can manage projects from the desktop UI or the `ao` CLI — both paths hit the same daemon under the hood.
+
+## Add a project
+
+<Tabs>
+  <Tab title="App">
+    <Steps>
+      <Step title="Open the sidebar">
+        Launch Agent Orchestrator. In the left sidebar, click **Add Project**.
+      </Step>
+      <Step title="Select your repository">
+        In the file-picker dialog, navigate to the root of your local git repository and confirm the selection. Agent Orchestrator validates that the path contains a `.git` directory before accepting it.
+      </Step>
+      <Step title="Choose a default agent">
+        Pick the agent type that should be pre-selected whenever you spawn a new session in this project — for example, **Claude Code**, **Codex**, or **Aider**. You can override this per session at spawn time.
+      </Step>
+      <Step title="Save">
+        Click **Add**. The project appears in the sidebar immediately, and Agent Orchestrator begins watching it for PR and CI events.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="CLI">
+    Use `ao project add` with the path to your repository:
+
+    ```bash
+    ao project add /path/to/your/repo
+    ```
+
+    List all registered projects to confirm:
+
+    ```bash
+    ao project ls
+    ```
+
+    Fetch details for a single project by its ID:
+
+    ```bash
+    ao project get <id>
+    ```
+  </Tab>
+</Tabs>
+
+## Configure a project
+
+Each project stores a set of defaults that Agent Orchestrator applies to every session spawned inside it. You can update these from the project's settings panel in the app, or by calling `ao project set-config`.
+
+| Field | Description |
+|---|---|
+| **Default branch** | The base branch new worktrees are forked from. Defaults to your repo's primary branch (e.g. `main`). |
+| **Session prefix** | A short string prepended to auto-generated branch names, e.g. `ao/`. Useful for namespace hygiene in shared repos. |
+| **Model override** | Force a specific model for all sessions in this project, overriding the agent's own default. Leave blank to use the agent default. |
+| **Permission mode** | Controls how strictly the agent asks for confirmation before writing files or running commands. Options vary by agent adapter. |
+| **Reviewer agent** | An optional secondary agent that reviews pull requests opened by worker sessions in this project. |
+
+<Tabs>
+  <Tab title="App">
+    Click your project name in the sidebar, then open the **Settings** tab. Edit any field and click **Save**.
+  </Tab>
+  <Tab title="CLI">
+    Use `ao project set-config` to update one or more fields:
+
+    ```bash
+    ao project set-config <id> \
+      --default-branch main \
+      --session-prefix ao/ \
+      --permission-mode auto
+    ```
+
+    Under the hood this calls `PUT /api/v1/projects/{id}/config`. Run `ao project set-config --help` for the full flag reference.
+  </Tab>
+</Tabs>
+
+<Note>
+  Model overrides and reviewer-agent settings are applied at session spawn time. Changing them does not affect sessions that are already running.
+</Note>
+
+## Remove a project
+
+Removing a project de-registers it from Agent Orchestrator. It does **not** delete your local repository or any branches created by previous sessions.
+
+<Tabs>
+  <Tab title="App">
+    Right-click the project name in the sidebar and choose **Remove Project**, then confirm the prompt.
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    ao project rm <id>
+    ```
+
+    Use `ao project ls` first if you need to look up the project ID.
+  </Tab>
+</Tabs>
+
+<Tip>
+  Before removing a project, make sure all its active sessions are terminated. Any running sessions that reference the project will lose their project context once it is removed.
+</Tip>

@@ -1,0 +1,325 @@
+---
+title: "Session Commands — ao CLI Reference"
+sidebarTitle: "Session Commands"
+description: "Spawn and manage AI coding agent sessions from your terminal. Use ao spawn, ao session ls, ao send, ao orchestrator ls, and related commands."
+---
+
+Sessions are the core unit of work in Agent Orchestrator. Each session runs a single AI coding agent in an isolated git worktree. You create sessions with `ao spawn`, communicate with running ones using `ao send`, and inspect or clean up sessions with the `ao session` subcommands.
+
+<Note>
+All session commands require the daemon to be running. Verify with `ao status` before you begin.
+</Note>
+
+<Accordion title="ao spawn">
+
+Spawn a new worker session. The CLI sends a request to the daemon, which creates a git worktree, launches the agent process, and begins tracking the session.
+
+**Syntax**
+
+```bash
+ao spawn [flags]
+```
+
+**Flags**
+
+<ParamField query="--project" type="string">
+  The ID of the project to run the session in. If omitted, the daemon uses the project associated with the current working directory, if any.
+</ParamField>
+
+<ParamField query="--agent" type="string">
+  The agent adapter to use (e.g. `claude-code`, `codex`, `aider`). Overrides the project's default agent.
+</ParamField>
+
+<ParamField query="--prompt" type="string">
+  The initial prompt sent to the agent when the session starts.
+</ParamField>
+
+<ParamField query="--branch" type="string">
+  The git branch name for the session's worktree. Defaults to an auto-generated name based on the prompt.
+</ParamField>
+
+<ParamField query="--title" type="string">
+  A human-readable title for the session. Shown in the app UI and in `ao session ls` output.
+</ParamField>
+
+**Example**
+
+```bash
+ao spawn \
+  --project proj_01jx \
+  --agent claude-code \
+  --prompt "Refactor the auth middleware to use JWTs" \
+  --branch feat/jwt-auth \
+  --title "JWT auth refactor"
+```
+
+```
+session spawned: sess_09az (feat/jwt-auth)
+```
+
+</Accordion>
+
+<Accordion title="ao session ls">
+
+List all sessions known to the daemon. Optionally filter by project.
+
+**Syntax**
+
+```bash
+ao session ls [--project <id>]
+```
+
+**Flags**
+
+<ParamField query="--project" type="string">
+  Filter the output to sessions belonging to a specific project ID.
+</ParamField>
+
+**Example**
+
+```bash
+ao session ls --project proj_01jx
+```
+
+```
+ID           TITLE                  STATUS      BRANCH            AGENT
+sess_09az    JWT auth refactor      running     feat/jwt-auth     claude-code
+sess_08bq    Fix login bug          terminated  fix/login-null    aider
+```
+
+</Accordion>
+
+<Accordion title="ao session get">
+
+Show detailed information about a specific session, including its project, agent, branch, worktree path, status, and timestamps.
+
+**Syntax**
+
+```bash
+ao session get <id>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The session ID to inspect.
+</ParamField>
+
+**Example**
+
+```bash
+ao session get sess_09az
+```
+
+```
+id:          sess_09az
+title:       JWT auth refactor
+status:      running
+project:     proj_01jx
+agent:       claude-code
+branch:      feat/jwt-auth
+worktree:    /home/user/repos/myapp/.worktrees/feat-jwt-auth
+created:     2025-07-10T11:30:00Z
+```
+
+</Accordion>
+
+<Accordion title="ao session kill">
+
+Kill a running session. The daemon sends a termination signal to the agent process and marks the session as terminated. The worktree is preserved on disk.
+
+**Syntax**
+
+```bash
+ao session kill <id>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The session ID to kill.
+</ParamField>
+
+**Example**
+
+```bash
+ao session kill sess_09az
+# session sess_09az killed
+```
+
+<Note>
+Killing a session does not delete its git worktree or any code the agent wrote. Use `ao session restore` to resume the session, or `ao session cleanup` to remove stale worktrees.
+</Note>
+
+</Accordion>
+
+<Accordion title="ao session restore">
+
+Restore a terminated session. The daemon relaunches the agent process in the existing worktree so the agent can continue from where it left off.
+
+**Syntax**
+
+```bash
+ao session restore <id>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The session ID to restore.
+</ParamField>
+
+**Example**
+
+```bash
+ao session restore sess_09az
+# session sess_09az restored (running)
+```
+
+</Accordion>
+
+<Accordion title="ao session rename">
+
+Rename a session. The new name appears in the app UI and in future `ao session ls` output.
+
+**Syntax**
+
+```bash
+ao session rename <id> <name>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The session ID to rename.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The new display name for the session.
+</ParamField>
+
+**Example**
+
+```bash
+ao session rename sess_09az "JWT middleware — phase 2"
+# session renamed
+```
+
+</Accordion>
+
+<Accordion title="ao session cleanup">
+
+Remove stale and terminated worktrees. The daemon inspects all sessions (optionally filtered by project) and deletes worktrees for sessions that are terminated and have no uncommitted changes.
+
+**Syntax**
+
+```bash
+ao session cleanup [--project <id>]
+```
+
+**Flags**
+
+<ParamField query="--project" type="string">
+  Restrict cleanup to sessions belonging to a specific project.
+</ParamField>
+
+**Example**
+
+```bash
+ao session cleanup --project proj_01jx
+# removed 3 stale worktrees
+```
+
+<Tip>
+Run `ao session cleanup` periodically to reclaim disk space after merging or closing agent branches.
+</Tip>
+
+</Accordion>
+
+<Accordion title="ao session claim-pr">
+
+Associate an open pull request with a session. Once claimed, the daemon routes PR events (CI failures, review comments, merge conflicts) back to that session automatically.
+
+**Syntax**
+
+```bash
+ao session claim-pr <session-id> <pr-number>
+```
+
+**Arguments**
+
+<ParamField path="session-id" type="string" required>
+  The session to associate with the pull request.
+</ParamField>
+
+<ParamField path="pr-number" type="string" required>
+  The pull request number (e.g. `42`) from your GitHub repository.
+</ParamField>
+
+**Example**
+
+```bash
+ao session claim-pr sess_09az 42
+# PR #42 claimed by session sess_09az
+```
+
+</Accordion>
+
+<Accordion title="ao orchestrator ls">
+
+List orchestrator sessions — top-level sessions that coordinate multiple worker sessions. Use this to get an overview of active orchestration trees.
+
+**Syntax**
+
+```bash
+ao orchestrator ls [--project <id>]
+```
+
+**Flags**
+
+<ParamField query="--project" type="string">
+  Filter orchestrator sessions by project.
+</ParamField>
+
+**Example**
+
+```bash
+ao orchestrator ls
+```
+
+```
+ID           TITLE                  STATUS    WORKERS
+orch_03kp    Full feature rollout   running   4
+orch_02nn    Bug bash               done      7
+```
+
+</Accordion>
+
+<Accordion title="ao send">
+
+Send a message to a running agent session. This is equivalent to typing in the agent's terminal — the daemon forwards the message to the agent's input stream.
+
+**Syntax**
+
+```bash
+ao send <session-id> <message>
+```
+
+**Arguments**
+
+<ParamField path="session-id" type="string" required>
+  The ID of the running session to address.
+</ParamField>
+
+<ParamField path="message" type="string" required>
+  The message text to send. Wrap multi-word messages in quotes.
+</ParamField>
+
+**Example**
+
+```bash
+ao send sess_09az "Please also add unit tests for the new middleware"
+# message sent to sess_09az
+```
+
+</Accordion>

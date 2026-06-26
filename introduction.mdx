@@ -1,0 +1,60 @@
+---
+title: "Introduction to Agent Orchestrator"
+sidebarTitle: "Introduction"
+description: "Learn what Agent Orchestrator is, who it's built for, and how it solves the coordination challenges of running multiple parallel AI coding agents."
+---
+
+Agent Orchestrator (AO) is an agentic IDE — a desktop application that acts as a supervisory layer over multiple parallel AI coding agents. Instead of babysitting one agent at a time, you add projects, spawn agents, and let AO handle the feedback loops that would otherwise interrupt your flow.
+
+## Who Agent Orchestrator is for
+
+AO is built for professional software engineers who want to delegate coding work to AI agents at scale. If you have tried running a single AI agent in your terminal but found yourself constantly copy-pasting CI output, re-explaining review comments, or manually resolving conflicts, AO is the missing coordination layer.
+
+It is equally useful whether you run two agents in parallel or twenty. The same automatic feedback routing, session isolation, and Kanban overview apply at any scale.
+
+## What problems it solves
+
+Running multiple AI coding agents without a supervisor creates several compounding problems:
+
+- **Context pollution** — agents in the same working directory overwrite each other's changes, causing confusion and corrupted state.
+- **Manual feedback loops** — you must watch CI dashboards, copy failure logs, and paste them back into each agent manually.
+- **Lost sessions** — a terminal crash or laptop sleep can kill an in-progress agent session, discarding hours of work.
+- **Opaque progress** — there is no single view showing which agents are working, which are blocked, and which have code ready to merge.
+
+AO addresses each of these directly:
+
+| Problem | AO solution |
+|---|---|
+| Context pollution | Each session runs in its own isolated **git worktree** |
+| Manual feedback loops | **Automatic feedback routing** from CI, review comments, and merge conflicts |
+| Lost sessions | **Session restore** and crash recovery backed by SQLite durable storage |
+| Opaque progress | **Kanban board** with live status: Working, Needs You, In Review, Ready to Merge |
+
+## Core workflow
+
+The typical AO workflow has four stages:
+
+**1. Add a project.** Point AO at any local git repository. AO registers the project and prepares it to host parallel worktree sessions.
+
+**2. Spawn agents.** Select a project, choose an agent adapter (Claude Code, Aider, Cursor, and 20+ others are supported), and give the agent a task. AO launches the agent in an isolated worktree with a dedicated terminal pane and starts a GitHub SCM observer for the resulting pull request.
+
+**3. Monitor the Kanban board.** Every active session appears as a card on the board. Cards move automatically as the agent works: from **Working** while the agent codes, to **Needs You** when it requires your input, to **In Review** once a PR is open, to **Ready to Merge** when CI passes and reviewers approve.
+
+**4. Let AO route feedback.** When CI fails, a reviewer posts a comment, or a merge conflict appears, AO detects the event through its GitHub integration and sends a structured nudge back to the owning agent — no manual copy-pasting required.
+
+<Note>
+AO's daemon binds only to `127.0.0.1` and requires no authentication, TLS, or CORS configuration. All traffic stays on your local machine.
+</Note>
+
+## Platform support
+
+Agent Orchestrator runs on macOS, Linux, and Windows. The Electron frontend and Go daemon are distributed as a single native installer per platform. The bundled `ao` CLI lets you control the daemon and script session workflows from any terminal.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Follow a step-by-step guide to install AO, add a project, and spawn your first agent session.
+  </Card>
+  <Card title="Supported Agents" icon="robot" href="/agents/supported-agents">
+    Browse all 23+ agent adapters and learn how to configure your preferred agent.
+  </Card>
+</CardGroup>

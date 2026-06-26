@@ -1,0 +1,62 @@
+---
+title: "Notifications in Agent Orchestrator"
+sidebarTitle: "Notifications"
+description: "Understand how Agent Orchestrator's notification center works, what events trigger alerts, and how to mark notifications as read."
+---
+
+Agent Orchestrator keeps you informed about the things that matter — failing CI, review feedback, merge conflicts, and sessions that need your attention — without requiring you to watch terminal output or refresh GitHub. Notifications arrive in real time through a persistent event stream and surface in two places: the in-app notification center and brief toast popups while the app is in the foreground.
+
+## How notifications work
+
+Notifications are driven by Agent Orchestrator's SCM observer, which watches your registered projects' GitHub pull requests. The observer polls each PR at regular intervals using ETag guards to minimize API usage, compares the new state against what it already knows, and persists any meaningful change as a durable fact in the local SQLite database. That fact is then broadcast over the SSE event stream to every connected frontend client — including the notification center.
+
+<Note>
+  Notifications require a valid `GITHUB_TOKEN` to be set in the daemon's environment. Without it, the SCM observer cannot authenticate with the GitHub API and no PR-related notifications will fire. See your platform's environment configuration to set this variable before starting the daemon.
+</Note>
+
+## Notification types
+
+Agent Orchestrator generates notifications for the following events:
+
+| Type | Trigger |
+|---|---|
+| **CI failure** | One or more required checks fail on a session's pull request. |
+| **Review comment** | A human reviewer leaves an unresolved comment on a PR. |
+| **Merge conflict** | A PR becomes unmergeable due to a conflict with the base branch. |
+| **Needs input** | A running agent pauses and waits for a response from you. |
+| **Ready to merge** | A PR passes all required checks and reviews and is cleared for merging. |
+| **PR merged** | A pull request is successfully merged. |
+| **PR closed** | A pull request is closed without merging. |
+
+## Open the notification center
+
+Click the **bell icon** (🔔) in the top-right corner of the app to open the notification center panel. The bell shows a badge with the count of unread notifications.
+
+The panel lists notifications in reverse-chronological order. Each entry shows:
+
+- The notification type and a short description (e.g. *CI failed on #42 — 2 checks failing*)
+- The project and session it relates to, with a link that takes you directly to the session card on the board
+- A timestamp
+
+## Mark notifications as read
+
+<Tabs>
+  <Tab title="Individually">
+    Click the checkmark icon on any notification row to mark that single notification as read. The unread badge on the bell decreases by one.
+  </Tab>
+  <Tab title="All at once">
+    Click **Mark all as read** at the top of the notification panel to clear every unread notification in one action. This is useful after returning from a break when many events have accumulated.
+  </Tab>
+</Tabs>
+
+## Toast popups
+
+While the Agent Orchestrator app is open and in the foreground, new notifications also appear as brief toast popups in the corner of the screen. Clicking a toast takes you directly to the relevant session or PR. Toasts dismiss automatically after a few seconds if you do not interact with them.
+
+<Tip>
+  If you find toast popups disruptive during a focused coding session, you can address them in bulk later through the notification center — every toast is also recorded there and remains unread until you explicitly mark it.
+</Tip>
+
+## Live updates
+
+The notification center stays current through the same `GET /api/v1/events` SSE connection that powers the session board. When you first open the notification panel, Agent Orchestrator fetches your existing unread notifications over REST to catch up on anything that arrived before the current SSE connection was established. After that, live events update the panel in real time without any polling on the frontend.

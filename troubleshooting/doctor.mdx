@@ -1,0 +1,193 @@
+---
+title: "ao doctor — Diagnosing Your Installation"
+sidebarTitle: "Doctor"
+description: "Run ao doctor to get an instant health report covering daemon status, GitHub token, agent CLIs, data directory, and stale run files — before opening any issue."
+---
+
+`ao doctor` is Agent Orchestrator's built-in diagnostic command. It inspects every part of your local setup and reports the results in one structured output, color-coded by severity. Run it any time something feels wrong — it is the fastest way to identify the root cause without digging through logs.
+
+<Tip>
+  Make `ao doctor` your first move whenever you hit an unexpected error. It covers the most common failure modes in seconds and points you directly at the thing that needs fixing.
+</Tip>
+
+## What ao doctor Checks
+
+`ao doctor` runs the following checks and reports a result for each:
+
+| Check | What it inspects |
+|---|---|
+| **Daemon running** | Whether the daemon process is alive, the port it is bound to, and whether `/healthz` and `/readyz` respond |
+| **GitHub token** | Whether `GITHUB_TOKEN` is set and whether the GitHub API accepts it with sufficient scopes |
+| **Agent CLIs** | Whether each configured agent adapter's CLI binary is found in `PATH` |
+| **Data directory** | Whether `AO_DATA_DIR` exists and is readable/writable |
+| **Stale run files** | Whether `AO_RUN_FILE` (`~/.ao/running.json`) refers to a dead process — a sign of an unclean previous shutdown |
+
+On **macOS and Linux**, the check also verifies that `tmux` and `git` are available in `PATH` (both are required for the Unix runtime). On **Windows**, the conpty runtime is built in and does not require an external binary check.
+
+## Running the Command
+
+```bash
+ao doctor
+```
+
+For machine-readable output (useful in scripts or CI):
+
+```bash
+ao doctor --json
+```
+
+## Example Output
+
+A healthy installation looks like this:
+
+```
+Agent Orchestrator — health check
+
+  ✔  Daemon          running on port 3001
+  ✔  GitHub token    present (scopes: repo, read:org)
+  ✔  Agent CLI       claude-code  →  /opt/homebrew/bin/claude
+  ✔  Agent CLI       aider        →  /usr/local/bin/aider
+  ✔  Data directory  ~/.ao/data  (readable, writable)
+  ✔  Run file        ~/.ao/running.json  (PID 18432 alive)
+  ✔  tmux            /opt/homebrew/bin/tmux
+  ✔  git             /usr/bin/git
+
+All checks passed.
+```
+
+Output with a warning and an error looks like this:
+
+```
+Agent Orchestrator — health check
+
+  ✔  Daemon          running on port 3001
+  ✖  GitHub token    not set — PR observation disabled
+  ✔  Agent CLI       claude-code  →  /opt/homebrew/bin/claude
+  ⚠  Agent CLI       aider        →  not found in PATH
+  ✔  Data directory  ~/.ao/data  (readable, writable)
+  ⚠  Run file        ~/.ao/running.json  (stale — PID 9910 not running)
+  ✔  tmux            /opt/homebrew/bin/tmux
+  ✔  git             /usr/bin/git
+
+2 issues found. See details above.
+```
+
+## Understanding the Output
+
+Output lines are color-coded:
+
+- **Green ✔** — the check passed; no action needed.
+- **Yellow ⚠** — a warning that may degrade functionality but does not prevent the daemon from running.
+- **Red ✖** — an error that prevents a feature from working correctly.
+
+## Acting on Warnings and Errors
+
+<Accordion title="✖ GitHub token — not set or invalid">
+  Set `GITHUB_TOKEN` in your shell profile with a Personal Access Token that has the `repo` and `read:org` scopes, then restart the daemon:
+
+  ```bash
+  # Add to ~/.zshrc or ~/.bashrc
+  export GITHUB_TOKEN=ghp_yourTokenHere
+
+  # Reload and restart
+  source ~/.zshrc
+  ao stop && ao start
+  ```
+
+  See the [GitHub Integration guide](/configuration/github-integration) for full setup instructions.
+</Accordion>
+
+<Accordion title="⚠ Agent CLI — not found in PATH">
+  The agent's CLI binary is not on the `PATH` visible to the daemon. Install the agent CLI, then verify the binary is reachable:
+
+  ```bash
+  which claude     # or: which aider, which codex, etc.
+  ```
+
+  If the binary exists but is not on `PATH`, add its directory to your shell profile:
+
+  ```bash
+  export PATH="/path/to/agent/bin:$PATH"
+  ```
+
+  Reload your profile and restart the daemon so the new `PATH` takes effect.
+</Accordion>
+
+<Accordion title="⚠ Stale run file — PID not running">
+  The run file (`~/.ao/running.json`) records the PID and port of the last daemon start, but the PID it references is no longer alive. This happens after a crash or force-quit.
+
+  Remove the stale file and start the daemon fresh:
+
+  ```bash
+  ao stop           # safe even when the daemon is not running
+  ao start
+  ```
+
+  If `ao stop` reports that no daemon is running, delete the run file manually:
+
+  ```bash
+  rm ~/.ao/running.json
+  ao start
+  ```
+</Accordion>
+
+<Accordion title="✖ Data directory — not accessible">
+  The directory at `AO_DATA_DIR` (default `~/.ao/data`) cannot be read or written. This prevents the daemon from persisting session state and telemetry.
+
+  Check permissions:
+
+  ```bash
+  ls -la ~/.ao/data
+  ```
+
+  If the directory does not exist, create it:
+
+  ```bash
+  mkdir -p ~/.ao/data
+  ```
+
+  If you have overridden `AO_DATA_DIR` to a path that does not exist or is on an unmounted volume, update the variable or create the target directory.
+</Accordion>
+
+<Accordion title="✖ Daemon not running">
+  The daemon is not responding on the expected port. Start it:
+
+  ```bash
+  ao start
+  ```
+
+  If it fails to start, check whether port `3001` is already in use:
+
+  ```bash
+  lsof -i :3001    # macOS / Linux
+  ```
+
+  If the port is taken, switch to a different one:
+
+  ```bash
+  export AO_PORT=3002
+  ao start
+  ```
+</Accordion>
+
+## JSON Output
+
+Use `--json` when integrating `ao doctor` into scripts or automated health checks:
+
+```bash
+ao doctor --json
+```
+
+```json
+{
+  "daemon": { "status": "running", "port": 3001 },
+  "github_token": { "status": "ok", "scopes": ["repo", "read:org"] },
+  "agent_clis": [
+    { "adapter": "claude-code", "status": "ok", "path": "/opt/homebrew/bin/claude" }
+  ],
+  "data_directory": { "status": "ok", "path": "/Users/you/.ao/data" },
+  "run_file": { "status": "ok", "pid": 18432 }
+}
+```
+
+Exit code `0` means all checks passed; exit code `1` means at least one error or warning was found.

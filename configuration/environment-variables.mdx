@@ -1,0 +1,96 @@
+---
+title: "Environment Variables Reference"
+sidebarTitle: "Environment Variables"
+description: "Configure Agent Orchestrator's daemon, storage, GitHub integration, and telemetry through environment variables — no config file required."
+---
+
+Agent Orchestrator is entirely environment-driven. The daemon reads configuration from the process environment at startup, which means you can tune every aspect of its behavior — ports, timeouts, storage paths, and integrations — without touching a config file. Set variables in your shell profile to make them persistent across restarts.
+
+<Tip>
+  Set environment variables in your shell profile (e.g. `~/.zshrc`, `~/.bashrc`, or `~/.profile`) so they persist across terminal sessions and survive daemon restarts. On macOS and Linux, Agent Orchestrator reads your login shell environment automatically when launched from the desktop.
+</Tip>
+
+## Core Variables
+
+These variables control the fundamental runtime behavior of the daemon and are the ones you are most likely to need.
+
+<ParamField path="AO_PORT" type="number" default="3001">
+  The port the daemon's HTTP server binds to on `127.0.0.1`. All CLI commands and the desktop UI communicate with the daemon on this port. Change this if port `3001` is already in use on your machine.
+
+  ```bash
+  export AO_PORT=3002
+  ```
+</ParamField>
+
+<ParamField path="AO_DATA_DIR" type="string" default="~/.ao/data">
+  The directory where Agent Orchestrator stores its SQLite database, telemetry data, and other persistent state. The daemon creates this directory if it does not exist. Set this to a different path if you want to keep data on a separate volume or share a data directory across environments.
+
+  ```bash
+  export AO_DATA_DIR="/mnt/fast-ssd/ao/data"
+  ```
+</ParamField>
+
+<ParamField path="AO_AGENT" type="string" default="claude-code">
+  The default agent adapter to use when spawning new sessions. Agent Orchestrator supports 23+ CLI-based coding agents. Set this to the adapter name matching your preferred agent (e.g. `openai-codex`, `aider`, `cursor`).
+
+  ```bash
+  export AO_AGENT=aider
+  ```
+</ParamField>
+
+<ParamField path="GITHUB_TOKEN" type="string">
+  A GitHub Personal Access Token (PAT) that enables GitHub integration. When set, Agent Orchestrator polls your projects' open pull requests every 30 seconds and routes CI failures, review comments, and merge conflicts back to the owning agent session automatically.
+
+  See the [GitHub Integration guide](/configuration/github-integration) for required token scopes and setup steps.
+
+  ```bash
+  export GITHUB_TOKEN=ghp_yourTokenHere
+  ```
+</ParamField>
+
+## Advanced Variables
+
+These variables give you fine-grained control over daemon timeouts, internal file paths, and observability. The defaults work well for most setups — adjust them only when you have a specific need.
+
+<ParamField path="AO_REQUEST_TIMEOUT" type="string" default="60s">
+  The maximum duration the daemon waits for a single HTTP request to complete before returning a timeout error. Increase this if you are running very long-running agent operations that time out prematurely.
+
+  ```bash
+  export AO_REQUEST_TIMEOUT=120s
+  ```
+</ParamField>
+
+<ParamField path="AO_SHUTDOWN_TIMEOUT" type="string" default="10s">
+  The maximum time the daemon waits for in-flight requests to finish when it receives a shutdown signal. If requests are still running after this duration, the daemon exits anyway. Increase this if your workload has long-running requests that must complete cleanly.
+
+  ```bash
+  export AO_SHUTDOWN_TIMEOUT=30s
+  ```
+</ParamField>
+
+<ParamField path="AO_RUN_FILE" type="string" default="~/.ao/running.json">
+  Path to the JSON handshake file the daemon writes on startup containing its PID and bound port. The CLI reads this file to discover and communicate with a running daemon. Change this only if you need to run multiple daemon instances side-by-side or if the default path is not accessible.
+
+  ```bash
+  export AO_RUN_FILE="/tmp/ao-dev/running.json"
+  ```
+</ParamField>
+
+<ParamField path="AO_TELEMETRY_LEVEL" type="string" default="info">
+  Controls the minimum severity level of telemetry events that the daemon captures. Accepted values are `debug`, `info`, `warn`, `error`, and `none`. Set to `none` to disable all telemetry — both local storage and any remote transmission.
+
+  ```bash
+  # Disable all telemetry
+  export AO_TELEMETRY_LEVEL=none
+  ```
+
+  See the [Telemetry page](/configuration/telemetry) for a full explanation of what is collected.
+</ParamField>
+
+<ParamField path="POSTHOG_API_KEY" type="string">
+  Your PostHog project API key. Setting this variable opts you in to remote telemetry — events that are normally stored only in `~/.ao/data/telemetry.db` will also be transmitted to PostHog for aggregate analytics. Remote telemetry is entirely opt-in and is never enabled unless you explicitly set this variable.
+
+  ```bash
+  export POSTHOG_API_KEY=phc_yourKeyHere
+  ```
+</ParamField>

@@ -1,0 +1,63 @@
+---
+title: "Session Status Values in Agent Orchestrator"
+sidebarTitle: "Session Status"
+description: "A complete reference for every session status in Agent Orchestrator — what each one means, how it is derived, and what action you should take."
+---
+
+Every session in Agent Orchestrator displays a status that tells you exactly what that agent is doing at a glance. These statuses are not stored values — Agent Orchestrator **derives them at read time** from the durable facts recorded in its database (agent activity state, PR data, CI check results, and review thread state). This means the status you see always reflects current reality, not a snapshot from the last time something was written.
+
+<Info>
+  When you open the dashboard, AO computes each session's status fresh from the underlying facts. There is no "stale status" problem — if CI just failed, that is reflected immediately on the next read.
+</Info>
+
+## Status Reference
+
+The following table covers every status value, what it means, and the action (if any) you should take.
+
+| Status | Display Label | What it means | Action |
+|---|---|---|---|
+| `working` | Working | The agent's runtime is alive and the agent is actively executing. | None — let the agent continue. |
+| `needs_input` | Needs You | The agent has paused and is waiting for your response. | Open the session terminal and reply to the agent's prompt. |
+| `ci_failed` | CI Failed | One or more CI checks on the session's PR failed. | AO automatically routes the failure back to the agent. Monitor the session — it will attempt to fix the issue. |
+| `changes_requested` | Changes Requested | A reviewer has requested changes on the session's PR. | AO routes the review comment to the agent automatically. You may also add context in the terminal if needed. |
+| `approved` | Approved | The PR has been approved by reviewers and is ready to merge. | Review the PR and merge it, or let the Orchestrator coordinate merging. |
+| `mergeable` | Ready to Merge | The PR has no merge conflicts and CI is green, but no review approval is required. | Review and merge the PR when ready. |
+| `review_pending` | In Review | The PR is open and has been sent for review, but no decision has been made yet. | None — wait for a reviewer to respond. |
+| `pr_open` | PR Open | The agent has opened a PR, but no reviewer has been assigned or requested yet. | Assign reviewers or enable auto-assign so the review process can begin. |
+| `idle` | Idle | The session runtime is alive but the agent is not actively doing anything. | Optionally send a prompt to the agent to prompt it to continue. |
+| `terminated` | Terminated | The session has ended. The runtime has shut down and the agent process has exited. | No action needed. If the task is incomplete, spawn a new worker session. |
+| `merged` | Merged | The session's PR was successfully merged. | No action needed. The work is done. |
+
+## Status Precedence
+
+When multiple facts are true at once, AO resolves them using a fixed precedence order — highest priority first:
+
+1. **`terminated`** — If the session is terminated and the PR was not merged.
+2. **`merged`** — If the session is terminated and the PR was merged.
+3. **`needs_input`** — If the session is running and the agent is waiting for your response.
+4. **PR-derived statuses** — If the session has an open PR, the PR pipeline takes over: `ci_failed` → `changes_requested` → `approved` → `mergeable` → `review_pending` → `pr_open`.
+5. **`working`** — If the session is running, has no PR, and the agent is active.
+6. **`idle`** — If the session is running, has no PR, and the agent is inactive.
+
+<Note>
+  The `needs_input` status always takes priority over PR pipeline statuses while the session is running. If your agent is waiting for you **and** has an open PR, you will see `needs_input` — not `ci_failed` or `pr_open`.
+</Note>
+
+## What "Derived at Read Time" Means
+
+Agent Orchestrator never writes a `status` column to its database. Instead, it stores the minimal durable facts:
+
+- **`activity_state`** — What the agent last reported (`active`, `idle`, `waiting_input`, or `exited`).
+- **`is_terminated`** — Whether the session has permanently ended.
+- **PR facts** — The open/merged state of the PR, CI check results, and review thread state.
+
+The service layer combines these facts every time the dashboard requests session data, computing the display status on the fly. This design guarantees that the status you see always matches the current state of GitHub CI, PR reviews, and the live agent process — with no risk of stale cached values.
+
+<CardGroup cols={2}>
+  <Card title="Feedback Routing" icon="arrows-rotate" href="/concepts/feedback-routing">
+    See how CI failures and review comments are automatically sent back to the agent.
+  </Card>
+  <Card title="Projects & Sessions" icon="folder-open" href="/concepts/projects-and-sessions">
+    Review the session lifecycle from spawn to merge.
+  </Card>
+</CardGroup>

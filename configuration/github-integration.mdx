@@ -1,0 +1,101 @@
+---
+title: "Connecting Agent Orchestrator to GitHub"
+sidebarTitle: "GitHub"
+description: "Set up a GitHub Personal Access Token to enable PR observation, automatic CI feedback routing, and merge conflict detection for your agent sessions."
+---
+
+Agent Orchestrator's GitHub integration lets the daemon watch your projects' open pull requests in real time. When it detects a CI status change, a new review comment, or a merge conflict, it routes that feedback directly to the agent session that owns the PR — so your agents can act on reviewer feedback and fix failing checks without any manual intervention.
+
+Features that require a connected GitHub account:
+
+- **PR observation** — AO polls each project's open PRs every 30 seconds for state changes.
+- **CI feedback routing** — Failed checks and status changes are delivered to the owning agent session automatically.
+- **Review comment routing** — Inline and top-level review comments are forwarded to the agent as new input.
+- **Merge conflict detection** — AO detects when a PR becomes unmergeable and notifies the agent to rebase.
+
+<Warning>
+  The GitHub token must include the **`repo`** scope to access pull request data. Add the **`read:org`** scope as well if any of your projects live in a GitHub organization and use private repositories. Tokens missing these scopes will result in 403 errors and disabled PR observation.
+</Warning>
+
+## Set Up GitHub Integration
+
+<Steps>
+  <Step title="Create a Personal Access Token">
+    Open [github.com/settings/tokens](https://github.com/settings/tokens) and generate a new token.
+
+    - For **classic tokens**, enable the `repo` scope (full control of private repositories). Add `read:org` if you work with organization repos.
+    - For **fine-grained tokens**, grant read/write access to **Pull requests** and **Contents** on the repositories you want AO to observe.
+
+    Copy the token value — you will not be able to see it again after leaving the page.
+  </Step>
+
+  <Step title="Set GITHUB_TOKEN in your shell profile">
+    Add the token to your shell profile so that both terminal sessions and desktop launches pick it up automatically.
+
+    <CodeGroup>
+      ```bash macOS / Linux (zsh)
+      # Add to ~/.zshrc or ~/.zprofile
+      export GITHUB_TOKEN=ghp_yourTokenHere
+      ```
+
+      ```bash macOS / Linux (bash)
+      # Add to ~/.bashrc or ~/.bash_profile
+      export GITHUB_TOKEN=ghp_yourTokenHere
+      ```
+
+      ```powershell Windows
+      # Run in an elevated PowerShell session to set permanently
+      [System.Environment]::SetEnvironmentVariable(
+        "GITHUB_TOKEN",
+        "ghp_yourTokenHere",
+        "User"
+      )
+      ```
+    </CodeGroup>
+
+    After editing your shell profile, reload it in any open terminal:
+
+    ```bash
+    source ~/.zshrc   # or ~/.bashrc
+    ```
+
+    <Note>
+      On macOS and Linux, Agent Orchestrator resolves your login shell environment at startup, so `GITHUB_TOKEN` set in your shell profile is picked up automatically — even when you launch the desktop app from Finder, Dock, or Spotlight rather than a terminal.
+    </Note>
+  </Step>
+
+  <Step title="Verify with ao doctor">
+    Run the built-in health check to confirm the token is visible to the daemon:
+
+    ```bash
+    ao doctor
+    ```
+
+    Look for the **GitHub token** line in the output. A green ✔ means the token is present and AO has verified it with the GitHub API. A red ✖ or a yellow warning means the token is missing or the scopes are insufficient — review the message for details.
+
+    ```
+    ✔  GitHub token      present (scopes: repo, read:org)
+    ```
+  </Step>
+</Steps>
+
+## How PR Observation Works
+
+Once `GITHUB_TOKEN` is configured, Agent Orchestrator starts observing pull requests for every project registered with `ao project add`. The observer:
+
+1. Polls each project's open PRs every **30 seconds**.
+2. Checks for CI status changes, new or updated review comments, and mergeability changes.
+3. Routes any detected change as new input to the agent session that claimed the PR.
+
+Agent sessions claim a PR either automatically (when spawned with a PR reference) or manually with `ao session claim-pr <session-id> <pr-ref>`.
+
+## Rotating or Revoking a Token
+
+If you rotate your GitHub token, update `GITHUB_TOKEN` in your shell profile and restart the daemon:
+
+```bash
+ao stop
+ao start
+```
+
+Run `ao doctor` again to confirm the new token is active. If you revoke a token without replacing it, PR observation stops silently — AO will not crash, but CI and review feedback will no longer be routed to agents.

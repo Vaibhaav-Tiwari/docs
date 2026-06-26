@@ -1,0 +1,73 @@
+---
+title: "Projects and Sessions in Agent Orchestrator"
+sidebarTitle: "Projects & Sessions"
+description: "Learn how Agent Orchestrator organizes your work into Projects (git repos) and Sessions (isolated agent instances with their own branch and worktree)."
+---
+
+Agent Orchestrator structures your work around two core concepts: **Projects** and **Sessions**. A Project is the repository you want agents to work in, and a Session is a running agent instance that operates inside that repository. Understanding how these two concepts relate is the foundation for getting the most out of parallel AI coding.
+
+## Projects
+
+A Project is a local git repository that you register with Agent Orchestrator. When you register a repository, AO tracks it as a named project and makes it available as a target for spawning agent sessions. You can register as many projects as you need — one per repository you want agents to work in.
+
+<Note>
+  A project must be a valid local git repository. AO does not clone or manage remote repositories for you; point it at a repo you have already cloned.
+</Note>
+
+To register a project, open Agent Orchestrator, navigate to the sidebar, and click **Add Project**. Select the root directory of your local repository. AO stores the path and name and begins tracking it immediately.
+
+## Sessions
+
+A Session is a running (or previously terminated) agent instance. Every session belongs to exactly one project. When AO spawns a session, it:
+
+1. Creates a dedicated **git worktree** — an isolated working directory pointing at a new branch — so the agent can make commits without touching your main working tree.
+2. Launches a **runtime** (tmux on macOS/Linux, conpty on Windows) to host the agent process.
+3. Starts your chosen **agent** (Claude Code, Aider, Cursor, and 20+ others) inside that runtime.
+
+Because each session lives in its own worktree with its own branch, multiple sessions can modify the same repository simultaneously without conflicting with each other or with your own working copy.
+
+<Tip>
+  Git worktrees let several agents stage and commit changes in parallel — each on a separate branch — without interfering with your `main` checkout or with each other.
+</Tip>
+
+## How Projects and Sessions Relate
+
+A single project can have many sessions — one orchestrator session that coordinates work and any number of worker sessions running tasks in parallel.
+
+| Concept | What it is | Cardinality |
+|---|---|---|
+| **Project** | A registered local git repository | One per repo |
+| **Session** | An agent instance with its own worktree + branch | Many per project |
+| **Orchestrator session** | The coordinating session you talk to | One active per project |
+| **Worker session** | A focused task runner that opens a PR | Many active per project |
+
+## Session Lifecycle
+
+Every session passes through a predictable lifecycle from the moment it is spawned to the moment its work is complete.
+
+<Steps>
+  <Step title="Spawned">
+    AO creates a git worktree and branch, launches the runtime, and starts the agent process. The session enters the `working` status.
+  </Step>
+  <Step title="Working">
+    The agent writes code, runs tests, and iterates. You can watch the live terminal stream inside AO at any time. If the agent needs clarification, the session transitions to `needs_input` and AO notifies you.
+  </Step>
+  <Step title="PR Opened">
+    When the agent finishes its task, it pushes its branch and opens a pull request. AO begins observing that PR for CI results, reviewer feedback, and merge conflicts.
+  </Step>
+  <Step title="Review & Iteration">
+    AO automatically routes CI failures, review comments, and merge conflicts back to the session as new prompts. The agent self-corrects without manual intervention. The session status reflects the current PR state (e.g., `ci_failed`, `changes_requested`, `approved`).
+  </Step>
+  <Step title="Merged or Terminated">
+    Once the PR is merged, the session status becomes `merged`. If the session is killed or the agent exits before opening a PR, the status becomes `terminated`.
+  </Step>
+</Steps>
+
+<CardGroup cols={2}>
+  <Card title="Orchestrators & Workers" icon="sitemap" href="/concepts/orchestrators-and-workers">
+    Understand the two session types and when to use each.
+  </Card>
+  <Card title="Session Status" icon="circle-dot" href="/concepts/session-status">
+    See every status value and what action to take.
+  </Card>
+</CardGroup>

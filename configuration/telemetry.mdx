@@ -1,0 +1,104 @@
+---
+title: "Telemetry — What Is Collected and How to Control It"
+sidebarTitle: "Telemetry"
+description: "Agent Orchestrator stores telemetry locally by default. Learn what is collected, what is never collected, and how to disable or opt in to remote reporting."
+---
+
+Agent Orchestrator captures lightweight structured telemetry events to help understand reliability, failure modes, and feature usage. By design, all telemetry is stored on your machine first — nothing leaves your local disk unless you explicitly configure remote transmission.
+
+<Note>
+  Agent Orchestrator **never** collects your source code, file contents, authentication credentials, API keys, or any personal information. Telemetry covers only operational events like session lifecycle changes and daemon errors.
+</Note>
+
+## What Is Collected
+
+Each telemetry event is a structured record containing:
+
+- **Event name** — the type of event (e.g., session spawned, daemon started, SCM observation error)
+- **Source** — the daemon component that emitted the event
+- **Timestamp** — when the event occurred (UTC)
+- **Level** — severity: `debug`, `info`, `warn`, or `error`
+- **Context IDs** — project ID, session ID, and request ID, when applicable
+- **Payload** — event-specific metadata such as exit codes or error categories
+
+Typical events include session spawned and terminated, daemon start and stop, agent harness lifecycle events, HTTP request errors, runtime failures, and SCM observation errors.
+
+## What Is Never Collected
+
+- Code from your repositories
+- File contents or workspace data
+- Authentication credentials, tokens, or API keys
+- Personal information beyond what is needed for aggregate operational analytics
+- Any data that could identify individual users without explicit consent
+
+## Local Storage — the Default
+
+By default, every telemetry event is written to a local SQLite database:
+
+```
+~/.ao/data/telemetry.db
+```
+
+The database lives alongside the rest of Agent Orchestrator's state inside `AO_DATA_DIR`. No network requests are made, and no data leaves your machine unless you opt in to remote telemetry.
+
+## Disabling Telemetry Completely
+
+Set `AO_TELEMETRY_LEVEL` to `none` to turn off all telemetry — both local writes and any remote transmission:
+
+```bash
+export AO_TELEMETRY_LEVEL=none
+```
+
+Add this line to your shell profile (e.g. `~/.zshrc` or `~/.bashrc`) to make it permanent. You can verify the setting is active by running `ao doctor`, which reports the current telemetry configuration.
+
+## Adjusting the Telemetry Level
+
+If you want telemetry but at a different verbosity, set `AO_TELEMETRY_LEVEL` to one of the accepted levels:
+
+| Level | What is captured |
+|---|---|
+| `debug` | All events including verbose diagnostic details |
+| `info` | Normal operational events (default) |
+| `warn` | Warnings and errors only |
+| `error` | Errors only |
+| `none` | Nothing — telemetry is fully disabled |
+
+```bash
+# Capture only warnings and errors
+export AO_TELEMETRY_LEVEL=warn
+```
+
+## Remote Telemetry — Opt-In via PostHog
+
+If you want to contribute aggregate usage data to help improve Agent Orchestrator, you can opt in to remote telemetry through PostHog. Remote transmission only activates when you set the `POSTHOG_API_KEY` environment variable:
+
+```bash
+export POSTHOG_API_KEY=phc_yourKeyHere
+```
+
+When `POSTHOG_API_KEY` is set:
+
+- Events are batched and transmitted to PostHog for aggregate analytics.
+- Transmission is best-effort — a network failure or PostHog outage does not affect daemon operation.
+- The same "never collect code or credentials" rules apply to remote events as to local ones.
+
+<Note>
+  Remote telemetry is **opt-in only**. If `POSTHOG_API_KEY` is not set, no data ever leaves your machine, regardless of `AO_TELEMETRY_LEVEL`.
+</Note>
+
+You can also point events at a self-hosted PostHog instance by setting `POSTHOG_HOST`:
+
+```bash
+export POSTHOG_HOST=https://posthog.your-company.com
+```
+
+## Telemetry Environment Variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AO_TELEMETRY_LEVEL` | `info` | Minimum event level to capture (`debug`, `info`, `warn`, `error`, `none`) |
+| `POSTHOG_API_KEY` | unset | PostHog API key — enables remote telemetry when set |
+| `POSTHOG_HOST` | `https://app.posthog.com` | PostHog host endpoint (override for self-hosted) |
+| `AO_DATA_DIR` | `~/.ao/data` | Directory containing the local `telemetry.db` SQLite file |
+
+For questions or concerns about telemetry, open an issue on [GitHub](https://github.com/AgentWrapper/agent-orchestrator/issues) or join the [Discord community](https://discord.com/invite/UZv7JjxbwG).

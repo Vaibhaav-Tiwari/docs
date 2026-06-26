@@ -1,0 +1,91 @@
+---
+title: "ao CLI Overview — Agent Orchestrator"
+sidebarTitle: "Overview"
+description: "The ao CLI is a thin client for the Agent Orchestrator daemon. Use it to manage projects, spawn sessions, and control the daemon from your terminal."
+---
+
+The `ao` CLI is the command-line interface for Agent Orchestrator. It communicates with the local daemon over HTTP on `127.0.0.1:3001`, acting as a thin client that delegates every operation to a daemon HTTP route. Because all state lives in the daemon, you can use `ao` from any terminal window — your IDE's integrated terminal, a separate tab, or a CI script — and always get a consistent view of your projects and sessions.
+
+## When to use the CLI vs the App UI
+
+The Agent Orchestrator desktop app and the `ao` CLI share the same daemon, so they are always in sync. Choose the tool that fits your workflow:
+
+| Situation | Recommended tool |
+|---|---|
+| Visually monitoring multiple sessions at once | Desktop app |
+| Scripting session creation or project setup | `ao` CLI |
+| Quickly checking daemon health in a terminal | `ao doctor` |
+| Sending a follow-up message to a running agent | `ao send` |
+| Exploring session details in a pipeline | `ao session get` + `--json` |
+
+## Installation
+
+The `ao` binary is **bundled with the Agent Orchestrator desktop app** and added to your `PATH` automatically when the app starts. You do not need to install anything separately.
+
+<Note>
+If you need a standalone binary without the desktop app, download the latest release for your platform from the [releases page](https://github.com/AgentWrapper/agent-orchestrator/releases/latest).
+</Note>
+
+## How the CLI discovers the daemon
+
+When you run any `ao` command, the CLI reads `~/.ao/running.json` (the run file) to find the daemon's port and PID, then makes an HTTP request to `127.0.0.1:<port>`. If the run file is missing or the process is not alive, the CLI reports that the daemon is stopped.
+
+You can override the defaults with environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AO_PORT` | `3001` | Daemon port |
+| `AO_RUN_FILE` | `~/.ao/running.json` | PID/port handshake file |
+| `AO_REQUEST_TIMEOUT` | `60s` | Per-request timeout |
+
+## Verify the CLI is working
+
+After launching the desktop app (or starting the daemon manually), confirm everything is reachable:
+
+```bash
+ao status
+```
+
+You should see output similar to:
+
+```
+daemon:  running
+pid:     12345
+port:    3001
+```
+
+If the daemon is not running, start it with:
+
+```bash
+ao start
+```
+
+For a deeper health check that inspects your GitHub token, installed agent CLIs, and data directory, run:
+
+```bash
+ao doctor
+```
+
+## Shell completion
+
+Enable tab completion for faster CLI usage. Run the command for your shell and follow the printed instructions:
+
+```bash
+ao completion bash    # Bash
+ao completion zsh     # Zsh
+ao completion fish    # Fish
+```
+
+## Command reference
+
+<CardGroup cols={3}>
+  <Card title="Daemon Commands" icon="server" href="/cli/daemon-commands">
+    Start, stop, and inspect the Agent Orchestrator daemon. Includes `ao start`, `ao stop`, `ao status`, `ao doctor`, and more.
+  </Card>
+  <Card title="Session Commands" icon="terminal" href="/cli/session-commands">
+    Spawn and manage worker sessions. Includes `ao spawn`, `ao session ls`, `ao send`, `ao orchestrator ls`, and more.
+  </Card>
+  <Card title="Project Commands" icon="folder-open" href="/cli/project-commands">
+    Register and configure local git repos as projects. Includes `ao project add`, `ao project ls`, `ao project set-config`, and more.
+  </Card>
+</CardGroup>

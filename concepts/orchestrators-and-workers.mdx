@@ -1,0 +1,88 @@
+---
+title: "Orchestrator and Worker Sessions Explained"
+sidebarTitle: "Orchestrators & Workers"
+description: "Discover the two session types in Agent Orchestrator — the Orchestrator coordinates your project while Workers execute focused tasks in parallel."
+---
+
+Agent Orchestrator recognizes two distinct session types: **Orchestrator sessions** and **Worker sessions**. Each plays a different role, and knowing when to use each one is the key to running a smooth parallel coding workflow. Both session types share the same underlying mechanism — an isolated git worktree, a runtime, and an agent — but they differ in purpose and in how you interact with them.
+
+## Orchestrator Sessions
+
+An Orchestrator session is the coordination layer for a project. It is the session you talk to directly. You describe a goal, ask questions, or hand it a broad task, and the Orchestrator figures out how to decompose that work and delegates discrete sub-tasks to Worker sessions.
+
+<CardGroup cols={1}>
+  <Card title="One active Orchestrator per project" icon="crown">
+    Each project can have at most one active Orchestrator session at a time. This keeps coordination clear — there is always a single point of contact for a project's overall direction.
+  </Card>
+</CardGroup>
+
+The Orchestrator session:
+
+- **Receives your high-level instructions** — describe a feature, a bug, or a goal in plain language.
+- **Breaks work into focused tasks** — identifies the sub-problems that can be solved independently.
+- **Spawns Worker sessions** — launches one worker per task, each on its own branch and worktree.
+- **Tracks progress** — monitors the status of each worker and synthesizes results.
+- **Responds to your follow-up** — you can ask the Orchestrator for status updates, redirect it, or ask it to spawn additional workers mid-flight.
+
+<Tip>
+  Use the Orchestrator to break down large, multi-file features into parallel worker sessions. For example, ask it to implement a new API endpoint — it might spawn one worker for the route handler, one for the database migration, and one for the tests, all running simultaneously.
+</Tip>
+
+## Worker Sessions
+
+A Worker session executes a single, well-defined task. Workers are the agents that actually write code, run commands, open pull requests, and respond to CI feedback. They operate autonomously from spawn to PR merge.
+
+Each Worker session:
+
+- **Owns one task** — scoped tightly to a single change or concern.
+- **Lives in its own worktree** — isolated from every other session's uncommitted work.
+- **Opens a pull request** — pushes its branch and creates a PR when the task is complete.
+- **Self-corrects from feedback** — receives CI failures, review comments, and merge conflicts automatically and resolves them without manual intervention.
+
+You can run as many Worker sessions in parallel as you need. Because each one lives in its own git worktree, they never interfere with each other or with your main checkout.
+
+## Choosing Between Orchestrator and Worker
+
+| Situation | Use |
+|---|---|
+| You have a broad goal and want AO to plan and delegate | **Orchestrator** |
+| You have a precise, scoped task ready to implement | **Worker** |
+| You want to discuss the approach before starting | **Orchestrator** |
+| You want to run multiple independent changes in parallel | **Multiple Workers** |
+| You want to track overall project progress | **Orchestrator** |
+| You want a single agent to implement a small fix | **Worker** |
+
+<Note>
+  You can also spawn Worker sessions directly without going through an Orchestrator — useful when you already know exactly what needs to be done and want to skip the planning step.
+</Note>
+
+## How They Work Together
+
+The typical flow looks like this:
+
+<Steps>
+  <Step title="Start the Orchestrator">
+    Spawn an Orchestrator session for your project and describe your goal. For example: *"Add user authentication with email and password."*
+  </Step>
+  <Step title="Orchestrator plans">
+    The Orchestrator breaks the goal into focused tasks — for example, a database schema change, a backend auth service, an API route, and frontend login form.
+  </Step>
+  <Step title="Workers run in parallel">
+    The Orchestrator spawns a Worker session for each task. All workers run simultaneously, each on its own branch, opening PRs as they finish.
+  </Step>
+  <Step title="Feedback loops close automatically">
+    AO routes CI results and reviewer comments back to each worker. Workers self-correct and update their PRs without any action from you.
+  </Step>
+  <Step title="Review and merge">
+    When workers reach `approved` or `mergeable` status, review the PRs and merge them. The Orchestrator tracks the overall picture and can spawn follow-up workers if needed.
+  </Step>
+</Steps>
+
+<CardGroup cols={2}>
+  <Card title="Projects & Sessions" icon="folder-open" href="/concepts/projects-and-sessions">
+    Understand the foundational data model.
+  </Card>
+  <Card title="Feedback Routing" icon="arrows-rotate" href="/concepts/feedback-routing">
+    See how AO closes the CI and review feedback loop automatically.
+  </Card>
+</CardGroup>

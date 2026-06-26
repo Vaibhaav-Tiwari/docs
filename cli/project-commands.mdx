@@ -1,0 +1,225 @@
+---
+title: "Project Commands — ao CLI Reference"
+sidebarTitle: "Project Commands"
+description: "Register and configure local git repositories as Agent Orchestrator projects. Use ao project add, ls, get, set-config, rm, and ao preview."
+---
+
+A project is a registered local git repository that Agent Orchestrator tracks. Projects act as the parent context for sessions — each session runs in a worktree branched off the project's repository. You register repos with `ao project add` and update their default settings (agent, model, branch prefix) with `ao project set-config`.
+
+<Note>
+All project commands require the daemon to be running. Verify with `ao status` before you begin.
+</Note>
+
+<Accordion title="ao project add">
+
+Register a local git repository as a project. The daemon records the path and assigns the project a unique ID.
+
+**Syntax**
+
+```bash
+ao project add <path>
+```
+
+**Arguments**
+
+<ParamField path="path" type="string" required>
+  Absolute or relative path to a local git repository. The directory must already be a git repo (`git init` or cloned).
+</ParamField>
+
+**Example**
+
+```bash
+ao project add /home/user/repos/my-api
+```
+
+```
+project added: proj_01jx
+  path:  /home/user/repos/my-api
+  agent: claude-code (default)
+```
+
+<Tip>
+After adding a project, run `ao project set-config` to pin a specific agent or model so you don't have to pass `--agent` on every `ao spawn`.
+</Tip>
+
+</Accordion>
+
+<Accordion title="ao project ls">
+
+List all registered projects.
+
+**Syntax**
+
+```bash
+ao project ls
+```
+
+**Example**
+
+```bash
+ao project ls
+```
+
+```
+ID           NAME         PATH                        AGENT
+proj_01jx    my-api       /home/user/repos/my-api     claude-code
+proj_02bw    frontend     /home/user/repos/frontend   aider
+```
+
+</Accordion>
+
+<Accordion title="ao project get">
+
+Show detailed information about a specific project, including its path, agent, model, branch prefix, and session count.
+
+**Syntax**
+
+```bash
+ao project get <id>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The project ID to inspect. Retrieve IDs from `ao project ls`.
+</ParamField>
+
+**Example**
+
+```bash
+ao project get proj_01jx
+```
+
+```
+id:            proj_01jx
+name:          my-api
+path:          /home/user/repos/my-api
+agent:         claude-code
+model:         claude-sonnet-4-5
+branch-prefix: ao/
+sessions:      3 (1 running, 2 terminated)
+```
+
+</Accordion>
+
+<Accordion title="ao project set-config">
+
+Update the default configuration for a project. Settings you apply here become the defaults for every new session spawned under the project, unless overridden at spawn time.
+
+**Syntax**
+
+```bash
+ao project set-config <id> [flags]
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The project ID to update.
+</ParamField>
+
+**Flags**
+
+<ParamField query="--agent" type="string">
+  The default agent adapter for new sessions (e.g. `claude-code`, `codex`, `aider`, `opencode`). Run `ao doctor` to see which agents are installed.
+</ParamField>
+
+<ParamField query="--model" type="string">
+  The default model identifier passed to the agent (e.g. `claude-sonnet-4-5`, `gpt-4o`). Supported values depend on the chosen agent.
+</ParamField>
+
+<ParamField query="--branch" type="string">
+  The base branch that new session worktrees branch off of. Defaults to the repository's default branch.
+</ParamField>
+
+<ParamField query="--prefix" type="string">
+  The branch-name prefix applied to auto-generated worktree branches (e.g. `ao/` produces branches like `ao/feat-xyz`).
+</ParamField>
+
+**Example**
+
+```bash
+ao project set-config proj_01jx \
+  --agent claude-code \
+  --model claude-sonnet-4-5 \
+  --branch main \
+  --prefix ao/
+```
+
+```
+project proj_01jx updated
+```
+
+</Accordion>
+
+<Accordion title="ao project rm">
+
+Remove a project from Agent Orchestrator. This deregisters the project from the daemon but does **not** delete the repository or any git worktrees from disk.
+
+**Syntax**
+
+```bash
+ao project rm <id>
+```
+
+**Arguments**
+
+<ParamField path="id" type="string" required>
+  The project ID to remove.
+</ParamField>
+
+**Example**
+
+```bash
+ao project rm proj_01jx
+# project proj_01jx removed
+```
+
+<Note>
+Any sessions associated with the project are also removed from the daemon's records when you remove the project. The underlying worktrees remain on disk and can be cleaned up manually.
+</Note>
+
+</Accordion>
+
+<Accordion title="ao preview">
+
+Open or manage a browser preview for a session's running development server. `ao preview` is designed to run **inside** an agent session — it reads the `AO_SESSION_ID` environment variable set by the daemon to identify the current session.
+
+**Syntax**
+
+```bash
+ao preview [url]
+```
+
+**Arguments**
+
+<ParamField path="url" type="string">
+  The URL to open in the preview. Accepts `http://`, `https://`, and `file://` schemes. If omitted, Agent Orchestrator auto-detects an `index.html` in the session's workspace root.
+</ParamField>
+
+**How it works**
+
+- With no argument, the daemon scans the session's worktree for an `index.html` and opens it.
+- With a URL argument, the daemon opens that exact URL in the preview panel.
+- The preview is tied to the session identified by `AO_SESSION_ID`, which the daemon injects automatically when it launches an agent.
+
+**Example — auto-detect**
+
+```bash
+# Run inside an agent session (AO_SESSION_ID is set automatically)
+ao preview
+# preview opened: file:///home/user/.ao/data/worktrees/feat-jwt-auth/index.html
+```
+
+**Example — explicit URL**
+
+```bash
+ao preview http://localhost:5173
+# preview opened: http://localhost:5173
+```
+
+<Note>
+`ao preview` is primarily called by agents and build scripts running inside a session, not manually from your main terminal. If you run it outside a session (without `AO_SESSION_ID` set), you can pass `--session <id>` to target a specific session explicitly.
+</Note>
+
+</Accordion>

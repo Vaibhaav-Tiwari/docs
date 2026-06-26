@@ -1,0 +1,142 @@
+---
+title: "Configuring Agents in Agent Orchestrator"
+sidebarTitle: "Configuration"
+description: "Set a default agent per project, override the model, configure permission mode, and assign a separate reviewer agent — via the UI or the CLI."
+---
+
+Every project in Agent Orchestrator has its own agent configuration. You choose a default worker agent when you register the project, and you can refine that choice at any time — swapping the model, tightening permissions, or nominating a separate reviewer agent for code-review tasks. This page walks through every configuration field and shows you how to apply changes from both the AO desktop app and the command line.
+
+## Configuration Fields
+
+<ParamField body="agent" type="string" default="claude-code">
+  The adapter ID of the agent that handles new coding tasks for this project. Must match one of the supported adapter IDs (e.g. `claude-code`, `codex`, `aider`). You can also set the global default via the `AO_AGENT` environment variable, but a project-level setting takes precedence.
+</ParamField>
+
+<ParamField body="model" type="string">
+  An optional model string passed directly to the agent CLI. Use this to override the agent's default model — for example, set `claude-opus-4-5` to pin Claude Code to a specific version, or `o3` for Codex. Leave blank to let the agent use its own default.
+</ParamField>
+
+<ParamField body="permissionMode" type="string" default="default">
+  Controls how much autonomy the agent has when executing actions such as running shell commands or editing files outside the workspace. Accepted values vary by agent; common options are `default`, `restricted`, and `yolo` (fully autonomous). Check your agent's documentation for the exact values it supports.
+</ParamField>
+
+<ParamField body="reviewerAgent" type="string">
+  The adapter ID of the agent used for automated code review tasks, separate from the worker agent. For example, you might run `claude-code` as your worker but use `codex` for reviews. Defaults to the same agent as the worker when not set.
+</ParamField>
+
+---
+
+## Configuring via the App UI
+
+<Steps>
+  <Step title="Open Project Settings">
+    In the AO dashboard sidebar, right-click your project and select **Settings**, or click the gear icon next to the project name.
+  </Step>
+
+  <Step title="Choose a Default Agent">
+    Under the **Agent** section, open the dropdown and select the adapter you want as the default worker for new tasks. All adapters installed on your machine appear in this list.
+  </Step>
+
+  <Step title="Override the Model (Optional)">
+    In the **Model** field, type a model identifier to pin the agent to a specific version. Leave the field empty to use the agent's built-in default.
+
+    ```
+    claude-opus-4-5
+    o3
+    gemini-2.5-pro
+    ```
+  </Step>
+
+  <Step title="Set Permission Mode (Optional)">
+    Select a **Permission Mode** from the dropdown. The available options depend on which agent you selected. When in doubt, leave this at the default — you can tighten or loosen it later without restarting existing sessions.
+  </Step>
+
+  <Step title="Assign a Reviewer Agent (Optional)">
+    Under **Reviewer Agent**, choose a different agent to handle automated review sessions. If you leave this blank, AO uses the same agent as the worker.
+  </Step>
+
+  <Step title="Save">
+    Click **Save**. The new configuration applies to all sessions spawned from this point forward. Existing running sessions are not affected.
+  </Step>
+</Steps>
+
+---
+
+## Configuring via the CLI
+
+You can also set the default agent globally using the `AO_AGENT` environment variable before launching AO.
+
+```bash
+# Use Codex as the default agent for all projects (until overridden)
+export AO_AGENT=codex
+```
+
+To set the agent for a single task without changing the project default, select the agent from the **New Task** dialog dropdown when you spawn a session. The dropdown lists every adapter AO has registered.
+
+<Note>
+  The `AO_AGENT` environment variable sets a **global** fallback. Project-level settings configured in the UI always take precedence over this variable.
+</Note>
+
+---
+
+## Per-Session Agent Selection
+
+When you open the **New Task** dialog, a dropdown in the form lets you pick any supported agent for that session only. This is useful when you want to test a different agent on a one-off task without changing your project's default.
+
+<Tip>
+  Pinning a model string at the project level is the recommended way to ensure reproducible results across parallel sessions. Ad-hoc overrides in the New Task dialog are not persisted and apply only to that individual session.
+</Tip>
+
+---
+
+## Agent Configuration Reference
+
+The table below summarises which configuration capabilities each agent supports. Fields not supported by a given agent are silently ignored when AO builds the launch command.
+
+| Capability | Description |
+|---|---|
+| **Model override** | Pass a custom `--model` (or equivalent) flag to the agent CLI |
+| **System prompt** | Inject an AO-managed system prompt into the agent at launch time |
+| **Permission mode** | Map AO permission levels to agent-native permission flags |
+| **Session restore** | Resume a prior agent session rather than starting fresh |
+
+Consult the [Supported Agents](/agents/supported-agents) page for the full capability matrix per adapter.
+
+---
+
+## Example: Claude Code with a Pinned Model
+
+<Tabs>
+  <Tab title="App UI">
+    1. Open **Project Settings**.
+    2. Set **Agent** → `claude-code`.
+    3. Set **Model** → `claude-opus-4-5`.
+    4. Set **Permission Mode** → `default`.
+    5. Click **Save**.
+  </Tab>
+  <Tab title="Environment Variable">
+    ```bash
+    # Set the global default agent
+    export AO_AGENT=claude-code
+
+    # The model is configured in Project Settings (no env var equivalent)
+    # Launch AO as normal
+    open -a "Agent Orchestrator"
+    ```
+  </Tab>
+</Tabs>
+
+## Example: Separate Worker and Reviewer Agents
+
+<Tabs>
+  <Tab title="App UI">
+    1. Open **Project Settings**.
+    2. Set **Agent** → `amp` (worker for coding tasks).
+    3. Set **Reviewer Agent** → `claude-code` (reviewer for pull-request feedback).
+    4. Click **Save**.
+  </Tab>
+</Tabs>
+
+<Warning>
+  Both the worker agent and the reviewer agent must be installed on your machine. If AO cannot locate the reviewer agent binary, review sessions will fail to spawn. Verify installation with `which <agent-cli>` in your terminal.
+</Warning>

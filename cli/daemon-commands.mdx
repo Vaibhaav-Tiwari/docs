@@ -1,0 +1,214 @@
+---
+title: "Daemon Commands — ao CLI Reference"
+sidebarTitle: "Daemon Commands"
+description: "Control the Agent Orchestrator daemon from your terminal. Start, stop, and inspect daemon health with ao start, ao stop, ao status, and ao doctor."
+---
+
+The daemon is the long-running Go process that owns all Agent Orchestrator state. Every `ao` command ultimately calls a daemon HTTP route, so the daemon must be running before you issue any project or session commands. The desktop app starts the daemon automatically on launch; use the commands below when you need direct control from the terminal.
+
+<Accordion title="ao start">
+
+Start the Agent Orchestrator daemon in the background. The CLI launches the daemon process and waits for the `/readyz` endpoint to respond before returning, so by the time `ao start` exits, the daemon is ready to accept requests.
+
+**Syntax**
+
+```bash
+ao start
+```
+
+**Notes**
+
+- If the daemon is already running, `ao start` exits immediately with no error.
+- The desktop app calls this automatically; you only need it when running `ao` without the app.
+
+**Example**
+
+```bash
+ao start
+# daemon started on port 3001 (pid 45678)
+```
+
+</Accordion>
+
+<Accordion title="ao stop">
+
+Gracefully stop the running daemon. The CLI sends `POST /shutdown` over the loopback interface after verifying daemon identity using the run file.
+
+**Syntax**
+
+```bash
+ao stop
+```
+
+**Notes**
+
+- In-progress agent sessions are left in a terminated state; their worktrees remain on disk and can be restored later with `ao session restore`.
+- If the daemon is already stopped, the command exits cleanly.
+
+**Example**
+
+```bash
+ao stop
+# daemon stopped
+```
+
+</Accordion>
+
+<Accordion title="ao status">
+
+Report the current state of the daemon. The CLI reads `~/.ao/running.json`, checks process liveness, and probes `/healthz` and `/readyz`.
+
+**Syntax**
+
+```bash
+ao status [--json]
+```
+
+**Flags**
+
+<ParamField query="--json" type="boolean" default="false">
+  Output the status as a JSON object instead of human-readable text. Useful for scripting and CI pipelines.
+</ParamField>
+
+**Example — human-readable**
+
+```bash
+ao status
+```
+
+```
+daemon:  running
+pid:     45678
+port:    3001
+```
+
+**Example — JSON output**
+
+```bash
+ao status --json
+```
+
+```json
+{
+  "running": true,
+  "pid": 45678,
+  "port": 3001,
+  "healthy": true,
+  "ready": true
+}
+```
+
+</Accordion>
+
+<Accordion title="ao doctor">
+
+Run a full health check on your Agent Orchestrator installation. The command inspects:
+
+- Daemon state (running, port, PID)
+- `~/.ao/data` directory and SQLite database file
+- `git` availability on `PATH`
+- `tmux` availability (macOS/Linux) or ConPTY support (Windows)
+- GitHub token presence and validity
+- Installed agent CLI adapters
+
+**Syntax**
+
+```bash
+ao doctor [--json]
+```
+
+**Flags**
+
+<ParamField query="--json" type="boolean" default="false">
+  Output results as JSON. Each check is represented as an object with `name`, `status`, and an optional `message`.
+</ParamField>
+
+**Example**
+
+```bash
+ao doctor
+```
+
+```
+✓ daemon       running on port 3001
+✓ data-dir     /home/user/.ao/data exists
+✓ database     ao.db present
+✓ git          git version 2.49.0
+✓ tmux         tmux 3.3a
+✓ github-token authenticated as yourname
+✓ claude-code  1.0.18
+```
+
+<Tip>
+Run `ao doctor` first whenever something isn't working. It quickly surfaces missing dependencies or misconfigured tokens.
+</Tip>
+
+</Accordion>
+
+<Accordion title="ao version">
+
+Print build metadata for the installed `ao` binary.
+
+**Syntax**
+
+```bash
+ao version
+# or
+ao --version
+```
+
+**Example**
+
+```bash
+ao version
+```
+
+```
+ao version 0.9.4 (commit a1b2c3d, built 2025-07-10T12:00:00Z)
+```
+
+</Accordion>
+
+<Accordion title="ao completion">
+
+Generate a shell completion script for `ao`. Source the script in your shell profile to enable tab completion for all commands and flags.
+
+**Syntax**
+
+```bash
+ao completion <shell>
+```
+
+**Arguments**
+
+<ParamField path="shell" type="string" required>
+  The target shell. Accepted values: `bash`, `zsh`, `fish`, `powershell`.
+</ParamField>
+
+**Examples**
+
+<CodeGroup>
+
+```bash Bash
+# Add to ~/.bashrc
+source <(ao completion bash)
+```
+
+```bash Zsh
+# Add to ~/.zshrc
+source <(ao completion zsh)
+```
+
+```bash Fish
+# Save to Fish completions directory
+ao completion fish > ~/.config/fish/completions/ao.fish
+```
+
+```bash PowerShell
+# Add to your PowerShell profile
+ao completion powershell | Out-String | Invoke-Expression
+```
+
+</CodeGroup>
+
+</Accordion>

@@ -1,0 +1,133 @@
+---
+title: "Spawning Agent Sessions in Agent Orchestrator"
+sidebarTitle: "Spawning Agents"
+description: "Learn how to create worker and orchestrator sessions, choose the right agent, write effective task prompts, and manage branch selection."
+---
+
+Every piece of work in Agent Orchestrator runs inside a **session** — an isolated environment consisting of a git worktree, a dedicated branch, and a running agent process. There are two session types: **worker sessions**, which execute a specific coding task, and **orchestrator sessions**, which supervise and coordinate a fleet of workers. This guide walks you through spawning both.
+
+## Spawn a worker session
+
+Worker sessions are the workhorses of Agent Orchestrator. Each one receives a task prompt and works autonomously until it opens a pull request or requires your input.
+
+<Tabs>
+  <Tab title="App">
+    <Steps>
+      <Step title="Open the session board">
+        Select a project from the sidebar to open its session board.
+      </Step>
+      <Step title="Click New Task">
+        Click the **New Task** button at the top of the board. A spawn dialog opens.
+      </Step>
+      <Step title="Fill in the task details">
+        Provide the following:
+
+        - **Title** — a short label that appears on the session card (e.g. *Fix login redirect bug*).
+        - **Prompt / Brief** — the full task description the agent receives. See [Writing effective prompts](#writing-effective-prompts) below.
+        - **Agent type** — the CLI coding agent to run. Your project's default is pre-selected, but you can change it here.
+        - **Branch** *(optional)* — a custom branch name. If left blank, Agent Orchestrator generates one from the session prefix and title.
+      </Step>
+      <Step title="Spawn">
+        Click **Spawn**. Agent Orchestrator creates a git worktree on the new branch, launches the agent inside a tmux session (Darwin/Linux) or conpty session (Windows), and adds a card to the **Working** column of the board.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="CLI">
+    Run `ao spawn` for an interactive prompt that walks you through the same fields:
+
+    ```bash
+    ao spawn
+    ```
+
+    Or pass everything as flags for a non-interactive spawn:
+
+    ```bash
+    ao spawn \
+      --project <project-id> \
+      --agent claude-code \
+      --title "Fix the login redirect bug" \
+      --prompt "The OAuth callback redirects to /dashboard instead of the originally requested URL. Investigate the auth middleware in src/auth/ and fix the redirect logic. Add a regression test."
+    ```
+
+    <CodeGroup>
+      ```bash With branch override
+      ao spawn \
+        --project <project-id> \
+        --agent codex \
+        --title "Refactor DB layer" \
+        --prompt "Extract the raw SQL queries in internal/db/ into a repository pattern." \
+        --branch refactor/db-repository-pattern
+      ```
+
+      ```bash List running sessions after spawn
+      ao session ls
+      ```
+    </CodeGroup>
+
+    Run `ao spawn --help` for the full flag reference.
+  </Tab>
+</Tabs>
+
+## Spawn an orchestrator session
+
+Orchestrator sessions do not require a task prompt. They supervise worker sessions, coordinate task breakdown, and can spawn new workers on your behalf.
+
+<Tabs>
+  <Tab title="App">
+    In the sidebar, click **New Orchestrator** (or use the equivalent button on the board toolbar). Select the project and agent type, then click **Spawn**. The orchestrator appears on the board and is ready to accept high-level instructions via its terminal.
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    ao orchestrator ls          # list existing orchestrators
+    ```
+
+    Spawn via the standard `ao spawn` command with an orchestrator-type agent and omit the task prompt when prompted.
+  </Tab>
+</Tabs>
+
+## Choose an agent
+
+Agent Orchestrator supports 23+ CLI coding agents. The right choice depends on your stack, license, and preferred model.
+
+<CardGroup cols={2}>
+  <Card title="Claude Code" icon="robot">
+    Anthropic's agentic coding agent. Strong at multi-file reasoning and test-driven development. Requires an Anthropic API key or Claude subscription.
+  </Card>
+  <Card title="OpenAI Codex" icon="robot">
+    OpenAI's coding agent. Well-suited for projects already in the OpenAI ecosystem. Requires an OpenAI API key.
+  </Card>
+  <Card title="Aider" icon="terminal">
+    Open-source, model-agnostic agent that works with any LLM backend via its chat interface. Great for teams that want full model flexibility.
+  </Card>
+  <Card title="OpenCode" icon="code">
+    Lightweight open-source agent with a minimal footprint. Suitable for simpler, well-scoped tasks.
+  </Card>
+</CardGroup>
+
+<Note>
+  **Any agent that runs in a terminal works with Agent Orchestrator.** If your preferred tool is not listed above, check the full adapter list in the app's agent picker — it includes Amp, Goose, GitHub Copilot, Grok, Qwen Code, Kimi Code, Cline, Continue, Kiro, and more.
+</Note>
+
+## Writing effective prompts
+
+The quality of your task prompt is the single biggest factor in session success. A well-written prompt reduces the number of times the agent pauses to ask for clarification and produces a more focused pull request.
+
+<Tip>
+  **Prompt checklist:**
+  - State the observable problem or desired outcome in the first sentence.
+  - Name the files, packages, or modules most likely to be involved.
+  - Describe the expected behavior and, if relevant, the current broken behavior.
+  - Mention any constraints (e.g. *do not change the public API*, *keep the test suite green*).
+  - Ask for a test if the change is non-trivial.
+
+  **Example — vague:** *Fix the login bug.*
+
+  **Example — effective:** *The OAuth callback at `/auth/callback` redirects to `/dashboard` instead of the URL stored in the `?next=` query parameter. The redirect logic lives in `src/auth/middleware.go`. Fix it to honor the `next` parameter when present, and add a unit test that covers both the happy path and a missing-parameter fallback.*
+</Tip>
+
+## Branch selection
+
+By default Agent Orchestrator generates a branch name from your project's session prefix and the session title (e.g. `ao/fix-login-redirect-bug`). You can override this at spawn time with a custom branch name.
+
+- If the branch already exists in the repository, Agent Orchestrator will use the existing commit as the worktree base, which is useful for continuing interrupted work.
+- If it does not exist, Agent Orchestrator forks from your project's configured **default branch**.

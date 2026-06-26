@@ -1,0 +1,79 @@
+---
+title: "Using the Session Board in Agent Orchestrator"
+sidebarTitle: "Session Board"
+description: "Understand the Kanban session board, what each column means, how to inspect a session's terminal and review status, and handy keyboard shortcuts."
+---
+
+The session board is the central view in Agent Orchestrator. It gives you a real-time overview of every session running across a project, organized by status into a four-column Kanban layout. Updates flow in automatically over a live server-sent events (SSE) stream — you never need to refresh.
+
+## Board columns
+
+The board has four columns, each representing a distinct phase in a session's lifecycle:
+
+<CardGroup cols={2}>
+  <Card title="Working" icon="spinner">
+    The agent is actively running. It is reading code, writing changes, running tests, or waiting on a subprocess. No action is required from you.
+  </Card>
+  <Card title="Needs You" icon="bell">
+    The agent has paused and is waiting for your input — typically a question, a clarification, or a permission request that exceeds its configured autonomy level. Open the session to respond.
+  </Card>
+  <Card title="In Review" icon="eye">
+    The agent has opened a pull request and it is now under human or automated review. CI checks may still be running. The agent is idle unless feedback arrives.
+  </Card>
+  <Card title="Ready to Merge" icon="check">
+    The pull request has passed all required checks and reviews. You can merge directly from the board card or from the Pull Requests page.
+  </Card>
+</CardGroup>
+
+At the bottom of the board, a collapsible **Done / Terminated** bar groups sessions that have been merged, closed, or manually killed. Click the bar to expand it and review historical sessions.
+
+<Note>
+  Agent Orchestrator automatically moves cards between columns as facts change — a new CI failure pushes a card back from **In Review** to **Needs You**, and a passing review moves it forward to **Ready to Merge** without any manual drag required.
+</Note>
+
+## Session cards
+
+Each card on the board displays at a glance:
+
+- **Session title** — the label you (or your orchestrator) provided at spawn time.
+- **Branch name** — the git branch the session's worktree is checked out on.
+- **Agent type** — the CLI agent powering the session (e.g. Claude Code, Aider).
+- **PR number** — the pull request opened by this session, if one exists, with a link to GitHub.
+- **CI status** — a live indicator showing whether checks are passing, failing, or pending.
+- **Review status** — the number of unresolved review comments and the overall approval state.
+
+## Open a session
+
+Click any card to open the **session view**, which splits into two panes:
+
+- **Terminal pane** (left) — a live xterm terminal connected to the agent's runtime session over WebSocket. You can type directly into it to send messages or answer prompts.
+- **Inspector pane** (right) — structured metadata and context for the session.
+
+<Tip>
+  Press **⌘⇧B** (macOS) or **Ctrl⇧B** (Windows/Linux) to toggle the inspector pane open and closed without leaving your keyboard.
+</Tip>
+
+## Session inspector tabs
+
+The inspector pane has three tabs:
+
+<Tabs>
+  <Tab title="Summary">
+    Shows the session's current status, the task prompt it was spawned with, the active branch, and a concise PR summary. The PR summary includes:
+
+    - PR title and number with a direct GitHub link
+    - CI state with the names and links of any failing checks
+    - Reviewer IDs, unresolved comment counts, and review links
+    - Mergeability reason (e.g. *awaiting required review*, *merge conflict*)
+  </Tab>
+  <Tab title="Reviews">
+    Lists all open review comments on the session's pull request. Each comment shows the reviewer, the file and line it targets, and the comment body. You can instruct the agent to address a comment directly from this tab without switching to GitHub.
+  </Tab>
+  <Tab title="Browser">
+    An embedded browser pane for previewing web output from the session. Useful when the agent is building a UI feature — it can open a dev-server URL or a local `file://` preview directly inside the inspector without you leaving the app.
+  </Tab>
+</Tabs>
+
+## Real-time updates
+
+The board stays current through a persistent SSE connection to `GET /api/v1/events`. Every database change — a new CI result, a review comment, a status transition — is broadcast immediately and reflected on the board and in the inspector. If the connection drops (for example during a daemon restart), the frontend automatically reconnects and replays any missed events using the `Last-Event-ID` header.

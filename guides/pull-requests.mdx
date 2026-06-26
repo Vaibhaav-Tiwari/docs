@@ -1,0 +1,74 @@
+---
+title: "Managing Pull Requests in Agent Orchestrator"
+sidebarTitle: "Pull Requests"
+description: "View all open PRs across every project, merge with one click, resolve review comments, and link PRs to sessions manually when needed."
+---
+
+The **Pull Requests** page gives you a unified view of every open pull request created by Agent Orchestrator sessions, across all registered projects. Rather than tab-switching between GitHub and your terminal, you can track CI status, respond to reviews, and merge — all from one place.
+
+## How sessions open pull requests
+
+When a worker session finishes its task, it commits its changes, pushes the branch, and opens a pull request on GitHub. Agent Orchestrator's SCM observer immediately picks up the new PR and links it to the originating session. From that point on, any CI results, review comments, or merge conflicts that land on the PR are automatically routed back to the agent that owns the session.
+
+The session card on the board transitions to **In Review** once the PR is open, and to **Ready to Merge** once all required checks pass and the required number of approvals is met.
+
+## The Pull Requests page
+
+Open the Pull Requests page from the left sidebar. Each row in the table represents one open PR and shows:
+
+| Column | Description |
+|---|---|
+| **PR title** | The pull request title, linked to GitHub. |
+| **Project** | The registered project the PR belongs to. |
+| **Branch** | The feature branch being merged. |
+| **CI status** | A live indicator — passing ✅, failing ❌, or pending ⏳ — with failing check names shown on hover. |
+| **Review status** | Approval count and the number of unresolved review comments. |
+| **Session** | The session that opened the PR, linked to its board card. |
+
+## Merge a pull request
+
+<Steps>
+  <Step title="Confirm the PR is ready">
+    Check that the CI status is passing and the review status shows the required approvals. The row is highlighted in the **Ready to Merge** state when all conditions are met.
+  </Step>
+  <Step title="Click Merge">
+    Click the **Merge** button on the PR row. Agent Orchestrator calls the GitHub API to merge the pull request using a merge commit (the default) or the strategy configured for your project.
+  </Step>
+  <Step title="Session cleanup">
+    After a successful merge, the owning session transitions to **Done** and moves to the collapsed bar at the bottom of the board. The git worktree is cleaned up automatically.
+  </Step>
+</Steps>
+
+<Note>
+  Merging requires a valid `GITHUB_TOKEN` environment variable to be set before the Agent Orchestrator daemon starts. The token must have `repo` scope for private repositories. If the token is missing or lacks permissions, the Merge button is disabled and a warning is shown. See your platform's environment configuration for how to set this variable.
+</Note>
+
+## Resolve review comments
+
+When a PR has unresolved review comments, an **Address Comments** action appears on the PR row. Clicking it sends all open comments to the owning session's agent, which then resumes work to address the feedback. The session card moves back to **Working** on the board.
+
+You can also resolve comments manually from GitHub; the SCM observer will detect the resolved state and update the PR row within its next polling cycle.
+
+## Manually link a PR to a session
+
+In most cases Agent Orchestrator links PRs to sessions automatically when the agent pushes its branch. If a PR was opened outside the normal flow — for example, by pushing a branch manually from your terminal — you can associate it with a session using `ao session claim-pr`:
+
+```bash
+ao session claim-pr <session-id> <pr-number>
+```
+
+For example, to link PR #42 to session `ses_abc123`:
+
+```bash
+ao session claim-pr ses_abc123 42
+```
+
+Once claimed, the PR appears in the Pull Requests page under that session and the full SCM observation loop — CI routing, review comment routing, and merge-conflict detection — kicks in for that PR.
+
+<Tip>
+  Use `ao session ls` to find the session ID you need, and check the PR number on GitHub or with `gh pr list` if you have the GitHub CLI installed.
+</Tip>
+
+<Note>
+  `ao pr merge` and `ao pr resolve-comments` CLI commands are not yet available. Merge and resolve-comment actions are currently driven through the desktop UI only.
+</Note>

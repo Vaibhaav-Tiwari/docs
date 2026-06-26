@@ -1,0 +1,156 @@
+---
+title: "Supported Agents in Agent Orchestrator"
+sidebarTitle: "Supported Agents"
+description: "Agent Orchestrator supports 23+ CLI coding agents. Learn which agents are available, what credentials they need, and how to install them."
+---
+
+Agent Orchestrator works with any CLI-based coding agent by wrapping it in a lightweight adapter. When you spawn a session, AO launches the agent's native CLI, delivers your prompt, and wires up hooks to track its activity — all without changing how the agent itself behaves. This page lists every supported agent and the setup each one requires.
+
+<Note>
+  Each agent's CLI must be **installed separately on your machine** before AO can use it. AO does not bundle or install agent CLIs for you. Make sure the binary is accessible in your `PATH` and the required API keys are present in your environment before spawning a session with that agent.
+</Note>
+
+## Popular Agents
+
+The agents below are the most commonly used with Agent Orchestrator. Each entry shows the required environment variable(s) and any install notes.
+
+<CardGroup cols={2}>
+  <Card title="Claude Code" icon="terminal">
+    **Adapter ID:** `claude-code`  
+    **Provider:** Anthropic  
+    **Required env var:** `ANTHROPIC_API_KEY`  
+
+    The default agent in AO. Install via:
+    ```bash
+    npm install -g @anthropic-ai/claude-code
+    ```
+    Supports hooks, session restore, model overrides, and system prompts.
+  </Card>
+
+  <Card title="Codex CLI" icon="terminal">
+    **Adapter ID:** `codex`  
+    **Provider:** OpenAI  
+    **Required env var:** `OPENAI_API_KEY`  
+
+    Install via:
+    ```bash
+    npm install -g @openai/codex
+    ```
+    Hooks are delivered via session flags rather than a config file.
+  </Card>
+
+  <Card title="Cursor" icon="terminal">
+    **Adapter ID:** `cursor`  
+    **Provider:** Cursor  
+    **Required env var:** Cursor account / API key (set in Cursor settings)  
+
+    Install the [Cursor desktop app](https://cursor.com) and ensure the `cursor` CLI is in your PATH.
+  </Card>
+
+  <Card title="Aider" icon="terminal">
+    **Adapter ID:** `aider`  
+    **Provider:** Model-agnostic (bring your own key)  
+    **Required env var:** Depends on model — e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`  
+
+    Install via:
+    ```bash
+    pip install aider-chat
+    ```
+    Supports hooks and session restore.
+  </Card>
+
+  <Card title="Amp" icon="terminal">
+    **Adapter ID:** `amp`  
+    **Provider:** Amp  
+    **Required env var:** `AMP_API_KEY`  
+
+    Install via:
+    ```bash
+    npm install -g @sourcegraph/amp
+    ```
+    Supports hooks, session restore, model overrides, and system prompts.
+  </Card>
+
+  <Card title="Goose" icon="terminal">
+    **Adapter ID:** `goose`  
+    **Provider:** Block (model-agnostic)  
+    **Required env var:** Depends on configured provider (e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`)  
+
+    Install via the [Goose installation guide](https://block.github.io/goose/docs/getting-started/installation). Supports hooks and system prompts.
+  </Card>
+
+  <Card title="GitHub Copilot" icon="terminal">
+    **Adapter ID:** `copilot`  
+    **Provider:** GitHub  
+    **Required env var:** GitHub Copilot subscription + `gh` CLI authenticated  
+
+    Install the [GitHub CLI](https://cli.github.com/) and authenticate:
+    ```bash
+    gh auth login
+    ```
+    Then install the Copilot extension as directed by GitHub.
+  </Card>
+
+  <Card title="Grok" icon="terminal">
+    **Adapter ID:** `grok`  
+    **Provider:** xAI  
+    **Required env var:** `XAI_API_KEY`  
+
+    Uses a Claude Code–compatible adapter. Install the Grok CLI per [xAI's documentation](https://x.ai/grok). Supports hooks and session restore.
+  </Card>
+</CardGroup>
+
+## All Supported Agents
+
+Every adapter AO ships with is listed below.
+
+| Adapter ID | Agent | Provider |
+|---|---|---|
+| `agy` | Agy | Agy |
+| `aider` | Aider | Model-agnostic |
+| `amp` | Amp Code | Amp |
+| `auggie` | Auggie | Augment |
+| `autohand` | Autohand | Autohand |
+| `claude-code` | Claude Code | Anthropic |
+| `cline` | Cline | Cline |
+| `codex` | Codex CLI | OpenAI |
+| `continue` | Continue | Continue |
+| `copilot` | GitHub Copilot | GitHub |
+| `crush` | Crush | Reverb |
+| `cursor` | Cursor | Cursor |
+| `devin` | Devin | Cognition |
+| `droid` | Factory Droid | Factory |
+| `goose` | Goose | Block |
+| `grok` | Grok | xAI |
+| `kilocode` | Kilo Code | Kilo |
+| `kimi` | Kimi Code | Moonshot AI |
+| `kiro` | Kiro | Kiro |
+| `opencode` | OpenCode | OpenCode |
+| `pi` | Pi | Pi |
+| `qwen` | Qwen Code | Alibaba |
+| `vibe` | Vibe | Vibe |
+
+<Tip>
+  If you have a favourite CLI agent that is not yet listed, AO's adapter contract is designed to be extensible. Check the [agent adapter contract](https://github.com/AgentWrapper/agent-orchestrator/blob/main/docs/agent/README.md) in the source repository for guidance on writing a new adapter.
+</Tip>
+
+## Environment Variable Reference
+
+AO reads your **login shell environment** on macOS and Linux to locate agent CLIs and API keys. If a key is set in your `.zshrc`, `.bashrc`, or equivalent, AO will pick it up automatically when it launches.
+
+| Agent | Environment Variable |
+|---|---|
+| Claude Code | `ANTHROPIC_API_KEY` |
+| Codex CLI | `OPENAI_API_KEY` |
+| Aider (OpenAI) | `OPENAI_API_KEY` |
+| Aider (Anthropic) | `ANTHROPIC_API_KEY` |
+| Amp | `AMP_API_KEY` |
+| Grok | `XAI_API_KEY` |
+| Qwen Code | `DASHSCOPE_API_KEY` |
+| Kimi Code | `MOONSHOT_API_KEY` |
+| GitHub Copilot | `gh` CLI (authenticated) |
+| Goose | Provider-dependent |
+
+<Note>
+  On macOS, AO spawns your login shell (e.g. `/bin/zsh -l`) to source your shell profile and inherit environment variables. If an agent binary or API key is not being found, confirm that the relevant export is in your login shell profile rather than only in an interactive shell config.
+</Note>

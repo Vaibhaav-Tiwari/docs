@@ -1,0 +1,133 @@
+---
+title: "Frequently Asked Questions"
+sidebarTitle: "FAQ"
+description: "Quick answers to the most common Agent Orchestrator problems — from agent CLI detection and daemon startup failures to stuck sessions and missing CI feedback."
+---
+
+If something is not working as expected, start by running `ao doctor`. It checks daemon health, GitHub token validity, agent CLI availability, and data directory access in one command and tells you exactly what needs attention. The questions below cover the most common issues you may encounter.
+
+<Accordion title="'Agent CLI not found' — the agent binary is missing from PATH">
+  Agent Orchestrator looks up each agent adapter's CLI binary using your `PATH`. If the binary cannot be found, sessions fail to spawn.
+
+  On **macOS and Linux**, AO resolves your login shell environment at startup (by running `$SHELL -ilc 'env'`), so any binary installed via Homebrew, `nvm`, `pyenv`, or added to `PATH` inside your shell profile (`~/.zshrc`, `~/.bashrc`, `~/.zprofile`) should be found automatically — even when you launch the desktop app from Finder or Dock.
+
+  If the agent is still not found:
+
+  1. Open a terminal and run `which <agent-cli>` (e.g. `which claude`) to verify the binary exists and is on `PATH`.
+  2. If it is missing, install or reinstall the agent CLI following its own documentation.
+  3. If it is installed but not on `PATH`, add it to your shell profile:
+     ```bash
+     export PATH="/path/to/agent/bin:$PATH"
+     ```
+  4. Reload your shell profile (`source ~/.zshrc`) and restart the daemon (`ao stop && ao start`).
+
+  On **Windows**, AO does not read login shell environments. Set `PATH` manually through System Properties → Environment Variables and restart the daemon.
+</Accordion>
+
+<Accordion title="Daemon not starting — port 3001 is already in use">
+  The daemon binds to `127.0.0.1:3001` by default. If another process is already using that port, the daemon exits immediately.
+
+  To diagnose:
+
+  ```bash
+  ao status
+  # or check what holds the port
+  lsof -i :3001     # macOS / Linux
+  netstat -ano | findstr :3001  # Windows
+  ```
+
+  To fix:
+
+  **Option A — restart cleanly:**
+  ```bash
+  ao stop
+  ao start
+  ```
+
+  **Option B — use a different port:**
+  ```bash
+  export AO_PORT=3002
+  ao start
+  ```
+
+  Add `export AO_PORT=3002` to your shell profile to make the change permanent.
+</Accordion>
+
+<Accordion title="GitHub token not working — CI feedback is not routing to agents">
+  A misconfigured or missing `GITHUB_TOKEN` silently disables PR observation. Agent Orchestrator does not crash; it simply stops routing GitHub events.
+
+  Run `ao doctor` first — it reports whether the token is present and whether the GitHub API accepted it.
+
+  Common causes:
+
+  - **Token not in your shell profile.** Set `GITHUB_TOKEN` in `~/.zshrc`, `~/.bashrc`, or the equivalent for your shell, then reload the profile and restart the daemon.
+  - **Insufficient scopes.** Classic tokens need the `repo` scope. Organization repos also require `read:org`. Regenerate the token with the correct scopes on [github.com/settings/tokens](https://github.com/settings/tokens).
+  - **Token expired or revoked.** Generate a new token and update your shell profile.
+
+  After any token change, restart the daemon to pick up the new value:
+
+  ```bash
+  ao stop && ao start
+  ao doctor   # confirm the green checkmark
+  ```
+</Accordion>
+
+<Accordion title="Session stuck in 'working' state — the agent appears frozen">
+  A session stuck in `working` usually means the agent CLI is waiting for interactive input (a confirmation prompt, an authentication flow, or a clarifying question) and cannot proceed on its own.
+
+  1. Open the session's terminal pane in the Agent Orchestrator UI and read the latest output from the agent.
+  2. Type the expected response and press Enter to unblock the agent.
+  3. If the session is unresponsive to input, kill it and spawn a fresh one:
+     ```bash
+     ao session kill <session-id>
+     ao spawn
+     ```
+
+  If sessions frequently get stuck at the same point, check whether the agent adapter requires pre-authorized credentials (API keys, OAuth flows) that have not been configured.
+</Accordion>
+
+<Accordion title="CI failures not routing to the agent — feedback loop is broken">
+  When CI failures stop appearing in agent sessions, work through this checklist:
+
+  1. **Verify `GITHUB_TOKEN` is set and valid** — run `ao doctor` and look for a green GitHub token line.
+  2. **Confirm the session has claimed the PR** — run `ao session get <id>` and check the `pr_ref` field. If it is empty, claim the PR manually:
+     ```bash
+     ao session claim-pr <session-id> <pr-ref>
+     ```
+  3. **Check `AO_TELEMETRY_LEVEL`** — setting this to `none` disables all event capture; if you need to debug routing, temporarily set it to `debug`:
+     ```bash
+     export AO_TELEMETRY_LEVEL=debug
+     ao stop && ao start
+     ```
+  4. **Wait for the next poll cycle** — AO polls PRs every 30 seconds. A CI status that just changed may not have been picked up yet.
+</Accordion>
+
+<Accordion title="Can't find a session after restarting the daemon">
+  Agent Orchestrator reconciles session state on startup by re-reading its SQLite database. Sessions that were running before a restart are restored to their last known state.
+
+  To list all sessions after a restart:
+
+  ```bash
+  ao session ls
+  ```
+
+  If a session you expect to see is missing, it may have been cleaned up during reconciliation because its worktree or agent process was no longer valid. Sessions that are `terminated` can be restored if the worktree is still intact:
+
+  ```bash
+  ao session restore <session-id>
+  ```
+
+  If the session row is gone entirely, it was removed during cleanup. Spawn a new session and reapply the task.
+</Accordion>
+
+<Accordion title="Worktree conflicts — stale worktrees left after a crash or force-quit">
+  Each agent session works in its own git worktree. If the daemon is force-quit or crashes, worktrees may be left behind in a state that prevents new sessions from spawning on the same branch.
+
+  Clean up stale worktrees with:
+
+  ```bash
+  ao session cleanup
+  ```
+
+  This command removes worktree entries for sessions that are already terminated and reconciles the git worktree list with the session database. Run `ao doctor` afterward to confirm the data directory is accessible and no stale run files remain.
+</Accordion>

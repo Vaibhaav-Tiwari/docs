@@ -1,0 +1,156 @@
+---
+title: "Installing Agent Orchestrator on Your System"
+sidebarTitle: "Installation"
+description: "Download and install Agent Orchestrator on macOS, Linux, or Windows. Covers system requirements, platform-specific steps, and daemon health verification."
+---
+
+Agent Orchestrator ships as a single native installer that bundles both the Electron desktop app and the Go daemon. The `ao` CLI is included in the bundle — no separate install required.
+
+## System requirements
+
+Before installing, make sure your system meets the following requirements:
+
+| Requirement | Details |
+|---|---|
+| **Operating system** | macOS 12+, Linux (x86\_64), or Windows 10/11 |
+| **Git** | Any version; must be available on your `PATH` |
+| **AI agent CLI** | At least one supported agent (e.g., `claude`, `aider`, `cursor`) installed and authenticated |
+| **tmux** | Required on macOS and Linux for the terminal runtime |
+| **Disk space** | ~200 MB for the app; additional space per git worktree |
+
+<Note>
+  On Windows, the terminal runtime uses the built-in ConPTY subsystem. `tmux` is not required on Windows.
+</Note>
+
+## Download the installer
+
+Download the latest release for your platform from the [GitHub releases page](https://github.com/AgentWrapper/agent-orchestrator/releases/latest).
+
+<Tabs>
+  <Tab title="macOS">
+    **Download:** [`Agent Orchestrator.dmg`](https://github.com/AgentWrapper/agent-orchestrator/releases/latest)
+
+    1. Open the downloaded `.dmg` file.
+    2. Drag **Agent Orchestrator** into your `Applications` folder.
+    3. On first launch, right-click the app icon and choose **Open** to bypass Gatekeeper, then confirm in the dialog.
+    4. The app starts the daemon automatically on launch. The `ao` binary is added to `/usr/local/bin`.
+
+    Verify the install:
+
+    ```bash
+    ao version
+    ao status
+    ```
+  </Tab>
+  <Tab title="Linux">
+    **Download:** [`Agent Orchestrator.AppImage`](https://github.com/AgentWrapper/agent-orchestrator/releases/latest)
+
+    1. Move the downloaded AppImage to a permanent location, such as `~/Applications/`.
+    2. Mark it executable:
+
+    ```bash
+    chmod +x "Agent Orchestrator.AppImage"
+    ```
+
+    3. Launch the app:
+
+    ```bash
+    ./"Agent Orchestrator.AppImage"
+    ```
+
+    4. Optionally create a desktop entry or symlink `ao` into your `PATH`:
+
+    ```bash
+    ln -s ~/.local/share/agent-orchestrator/ao /usr/local/bin/ao
+    ```
+
+    <Note>
+      Install `tmux` via your package manager if it is not already present. For example: `sudo apt install tmux` or `sudo dnf install tmux`.
+    </Note>
+  </Tab>
+  <Tab title="Windows">
+    **Download:** [`Setup.exe`](https://github.com/AgentWrapper/agent-orchestrator/releases/latest)
+
+    1. Run the downloaded `Setup.exe`.
+    2. Follow the installer prompts. AO is installed to `%LOCALAPPDATA%\Agent Orchestrator\`.
+    3. The installer adds `ao.exe` to your `PATH` automatically.
+    4. Launch **Agent Orchestrator** from the Start menu. The daemon starts in the background.
+
+    Open a new terminal and verify the install:
+
+    ```powershell
+    ao version
+    ao status
+    ```
+
+    <Note>
+      ConPTY (Windows pseudo-terminal) is built into Windows 10 build 1903+ and Windows 11. No additional terminal tooling is required.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Verify the daemon is running
+
+After launching the app, run the health check to confirm the daemon is up and accepting requests:
+
+```bash
+ao status
+```
+
+Expected output when the daemon is healthy:
+
+```
+daemon:  running
+pid:     12345
+port:    3001
+health:  ok
+ready:   ok
+```
+
+For a deeper diagnostic that checks your config, data directory, database file, Git availability, and platform runtime, run:
+
+```bash
+ao doctor
+```
+
+## Manual daemon control
+
+The desktop app starts and stops the daemon automatically. If you need to manage it manually — for example in a headless or scripting context — use the `ao` CLI directly:
+
+```bash
+# Start the daemon in the background
+ao start
+
+# Check daemon status
+ao status
+
+# Stop the daemon gracefully
+ao stop
+```
+
+## Configuration
+
+All configuration is environment-driven. The daemon accepts no config file. Set these variables in your shell profile to customize behaviour:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AO_PORT` | `3001` | Loopback HTTP port the daemon binds to |
+| `AO_AGENT` | `claude-code` | Default agent adapter for new sessions |
+| `AO_DATA_DIR` | `~/.ao/data` | Directory where SQLite data is stored |
+| `AO_RUN_FILE` | `~/.ao/running.json` | PID and port handshake file |
+| `GITHUB_TOKEN` | — | Personal access token for GitHub PR integration |
+
+<Warning>
+  The daemon always binds to `127.0.0.1` only. Do not expose `AO_PORT` through a firewall or reverse proxy — the loopback surface has no authentication by design.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Add your first project and spawn an agent session now that AO is installed.
+  </Card>
+  <Card title="Supported Agents" icon="robot" href="/agents/supported-agents">
+    Check which agent CLI you need to install alongside Agent Orchestrator.
+  </Card>
+</CardGroup>
